@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { CallProvider } from "@/components/CallProvider";
 import { Logo } from "@/components/Logo";
 import { Paywall } from "@/components/Paywall";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,10 @@ function AppLayout() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
           <Logo />
           {!locked ? (
-            <nav className="order-3 flex w-full gap-1 overflow-x-auto sm:order-2 sm:w-auto" aria-label="Main">
+            <nav
+              className="order-3 flex w-full gap-1 overflow-x-auto sm:order-2 sm:w-auto"
+              aria-label="Main"
+            >
               <Link to="/browse" className={linkClass} activeProps={activeProps}>
                 Browse
               </Link>
@@ -70,7 +74,9 @@ function AppLayout() {
           <p className="px-5 py-16 text-center text-muted-foreground">Loading your account…</p>
         ) : me.isError ? (
           <div className="mx-auto max-w-md px-5 py-16 text-center">
-            <h1 className="text-2xl font-semibold text-foreground">We could not load your account</h1>
+            <h1 className="text-2xl font-semibold text-foreground">
+              We could not load your account
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">{me.error.message}</p>
             <Button className="mt-6" onClick={() => void me.refetch()}>
               Try again
@@ -78,9 +84,11 @@ function AppLayout() {
           </div>
         ) : locked ? (
           <Paywall />
-        ) : (
-          <Outlet />
-        )}
+        ) : me.data ? (
+          <CallProvider myId={me.data.userId}>
+            <Outlet />
+          </CallProvider>
+        ) : null}
       </main>
     </div>
   );

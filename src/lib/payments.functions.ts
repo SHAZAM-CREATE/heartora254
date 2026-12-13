@@ -9,7 +9,7 @@ export const payWithMpesa = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        kind: z.enum(["premium", "whatsapp_unlock"]),
+        kind: z.enum(["premium", "whatsapp_unlock", "audio_call_unlock", "video_call_unlock"]),
         targetUserId: z.string().uuid().nullable(),
         phone: z.string().max(30),
       })

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { checkPayment, payWithMpesa } from "@/lib/payments.functions";
 
 type Props = {
-  kind: "premium" | "whatsapp_unlock";
+  kind: "premium" | "whatsapp_unlock" | "audio_call_unlock" | "video_call_unlock";
   targetUserId?: string;
   label: string;
   onPaid: () => void;
@@ -90,7 +90,11 @@ export function MpesaPay({ kind, targetUserId, label, onPaid }: Props) {
         />
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={state !== "idle"}>
-        {state === "sending" ? "Sending prompt…" : state === "waiting" ? "Waiting for payment…" : label}
+        {state === "sending"
+          ? "Sending prompt…"
+          : state === "waiting"
+            ? "Waiting for payment…"
+            : label}
       </Button>
       {note ? (
         <p role="status" className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">

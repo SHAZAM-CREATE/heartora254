@@ -28,7 +28,9 @@ function BrowsePage() {
     queryFn: async () => {
       let request = supabase
         .from("profiles")
-        .select("id,name,age,location,avatar_url,whatsapp_unlock_price")
+        .select(
+          "id,name,age,location,avatar_url,whatsapp_unlock_price,audio_call_unlock_price,video_call_unlock_price",
+        )
         .neq("id", myId ?? "");
       if (county) request = request.ilike("location", countyFilterPattern(county));
       const { data, error } = await request.order("created_at", { ascending: false }).limit(200);

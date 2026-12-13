@@ -305,8 +305,14 @@ function Dashboard({ adminId }: { adminId: string }) {
                   >
                     <span className="text-foreground">
                       {names.get(p.user_id) ?? "Member"} ·{" "}
-                      {p.kind === "premium" ? "Joining fee" : "WhatsApp unlock"} ·{" "}
-                      {formatKsh(p.amount)}
+                      {p.kind === "premium"
+                        ? "Joining fee"
+                        : p.kind === "whatsapp_unlock"
+                          ? "WhatsApp unlock"
+                          : p.kind === "audio_call_unlock"
+                            ? "Voice call unlock"
+                            : "Video call unlock"}{" "}
+                      · {formatKsh(p.amount)}
                     </span>
                     <span className="rounded-full bg-secondary px-3 py-1 text-secondary-foreground capitalize">
                       {p.status}

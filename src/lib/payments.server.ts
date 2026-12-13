@@ -31,7 +31,7 @@ async function payhero(path: string, init?: { method: "POST"; body: unknown }) {
 
 export type StartInput = {
   userId: string;
-  kind: "premium" | "whatsapp_unlock";
+  kind: "premium" | "whatsapp_unlock" | "audio_call_unlock" | "video_call_unlock";
   targetUserId: string | null;
   phone: string;
   callbackUrl: string;
@@ -56,7 +56,8 @@ export async function startPayment(input: StartInput): Promise<StartResult> {
       admin.from("profiles").select("premium_paid").eq("id", input.userId).maybeSingle(),
       admin.from("settings").select("premium_fee").single(),
     ]);
-    if (me.error || settings.error || !me.data) return { status: "error", message: "Could not start the payment." };
+    if (me.error || settings.error || !me.data)
+      return { status: "error", message: "Could not start the payment." };
     if (me.data["premium_paid"] === true) return { status: "done" };
     amount = Math.round(Number(settings.data["premium_fee"]));
     if (amount <= 0) {
@@ -67,29 +68,61 @@ export async function startPayment(input: StartInput): Promise<StartResult> {
     if (!input.targetUserId || input.targetUserId === input.userId) {
       return { status: "error", message: "Choose another member's profile." };
     }
-    const [me, owner, existing] = await Promise.all([
+    const isCall = input.kind === "audio_call_unlock" || input.kind === "video_call_unlock";
+    const [me, owner, roles] = await Promise.all([
       admin.from("profiles").select("premium_paid").eq("id", input.userId).maybeSingle(),
-      admin.from("profiles").select("whatsapp_unlock_price").eq("id", input.targetUserId).maybeSingle(),
       admin
-        .from("whatsapp_unlocks")
-        .select("id")
-        .eq("buyer_id", input.userId)
-        .eq("owner_id", input.targetUserId)
+        .from("profiles")
+        .select("whatsapp_unlock_price,audio_call_unlock_price,video_call_unlock_price")
+        .eq("id", input.targetUserId)
         .maybeSingle(),
+      admin.from("user_roles").select("role").eq("user_id", input.userId),
     ]);
-    if (me.error || owner.error || !owner.data) return { status: "error", message: "Profile not found." };
-    if (existing.data) return { status: "done" };
-    const roles = await admin.from("user_roles").select("role").eq("user_id", input.userId);
+    if (me.error || owner.error || !owner.data)
+      return { status: "error", message: "Profile not found." };
     const isAdmin = (roles.data ?? []).some((r) => r["role"] === "admin");
     if (me.data?.["premium_paid"] !== true && !isAdmin) {
       return { status: "error", message: "Pay the joining fee first." };
     }
-    amount = Math.round(Number(owner.data["whatsapp_unlock_price"]));
-    if (amount <= 0) {
-      await admin
+
+    if (!isCall) {
+      const existing = await admin
         .from("whatsapp_unlocks")
-        .insert({ buyer_id: input.userId, owner_id: input.targetUserId });
-      return { status: "done" };
+        .select("id")
+        .eq("buyer_id", input.userId)
+        .eq("owner_id", input.targetUserId)
+        .maybeSingle();
+      if (existing.data) return { status: "done" };
+      amount = Math.round(Number(owner.data["whatsapp_unlock_price"]));
+      if (amount <= 0) {
+        await admin
+          .from("whatsapp_unlocks")
+          .insert({ buyer_id: input.userId, owner_id: input.targetUserId });
+        return { status: "done" };
+      }
+    } else {
+      const callKind = input.kind === "video_call_unlock" ? "video" : "audio";
+      const access = await admin.rpc("has_call_access", {
+        _buyer_id: input.userId,
+        _owner_id: input.targetUserId,
+        _kind: callKind,
+      });
+      if (access.error) {
+        console.error(access.error);
+        return { status: "error", message: "Could not start the payment." };
+      }
+      // An unused credit or a free call needs no new payment. Used credits do not pass this check.
+      if (access.data === true) return { status: "done" };
+      amount = Math.round(
+        Number(
+          owner.data[
+            input.kind === "video_call_unlock"
+              ? "video_call_unlock_price"
+              : "audio_call_unlock_price"
+          ],
+        ),
+      );
+      if (amount <= 0) return { status: "done" };
     }
   }
 
@@ -98,7 +131,7 @@ export async function startPayment(input: StartInput): Promise<StartResult> {
     .insert({
       user_id: input.userId,
       kind: input.kind,
-      target_user_id: input.kind === "whatsapp_unlock" ? input.targetUserId : null,
+      target_user_id: input.kind === "premium" ? null : input.targetUserId,
       amount,
       phone: input.phone,
     })
@@ -121,10 +154,14 @@ export async function startPayment(input: StartInput): Promise<StartResult> {
       callback_url: input.callbackUrl,
     },
   });
-  const reference = res.ok && typeof res.data["reference"] === "string" ? res.data["reference"] : "";
+  const reference =
+    res.ok && typeof res.data["reference"] === "string" ? res.data["reference"] : "";
   if (!res.ok || !reference) {
     await admin.from("payments").update({ status: "failed" }).eq("id", paymentId);
-    return { status: "error", message: "M-Pesa could not send the prompt. Check the number and try again." };
+    return {
+      status: "error",
+      message: "M-Pesa could not send the prompt. Check the number and try again.",
+    };
   }
   const checkout = res.data["CheckoutRequestID"];
   await admin
@@ -155,7 +192,9 @@ export async function settlePayment(
   const reference = payment["provider_reference"];
   if (typeof reference !== "string" || !reference) return "pending";
 
-  const res = await payhero(`/api/v2/transaction-status?reference=${encodeURIComponent(reference)}`);
+  const res = await payhero(
+    `/api/v2/transaction-status?reference=${encodeURIComponent(reference)}`,
+  );
   if (!res.ok) return "pending";
   const status = String(res.data["status"] ?? "").toUpperCase();
   if (status === "SUCCESS") {
@@ -177,7 +216,11 @@ export async function settlePayment(
     return "success";
   }
   if (status === "FAILED") {
-    await admin.from("payments").update({ status: "failed" }).eq("id", paymentId).eq("status", "pending");
+    await admin
+      .from("payments")
+      .update({ status: "failed" })
+      .eq("id", paymentId)
+      .eq("status", "pending");
     return "failed";
   }
   return "pending";

@@ -63,14 +63,20 @@ function ProfilePage() {
       const get = (k: string) => String(f.get(k) ?? "").trim();
       const age = Number(get("age"));
       const price = Number(get("price"));
+      const audioPrice = Number(get("audio_price"));
+      const videoPrice = Number(get("video_price"));
       if (!Number.isInteger(age) || age < 18) throw new Error("Age must be 18 or older");
-      if (!Number.isFinite(price) || price < 0) throw new Error("Enter a valid unlock amount");
+      if (![price, audioPrice, videoPrice].every((value) => Number.isFinite(value) && value >= 0)) {
+        throw new Error("Enter valid unlock amounts");
+      }
 
       const update: Record<string, unknown> = {
         name: get("name"),
         age,
         location: get("location"),
         whatsapp_unlock_price: price,
+        audio_call_unlock_price: audioPrice,
+        video_call_unlock_price: videoPrice,
       };
       if (photo) update["avatar_url"] = await uploadProfilePhoto(photo, myId);
       const p = await supabase.from("profiles").update(update).eq("id", myId);
@@ -267,6 +273,38 @@ function ProfilePage() {
           <p className="text-sm text-muted-foreground">
             What others pay to see your WhatsApp number. It goes to your wallet.
           </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="audio_price">Voice call amount (KSh)</Label>
+            <Input
+              id="audio_price"
+              name="audio_price"
+              type="number"
+              min={0}
+              step="1"
+              defaultValue={p.audio_call_unlock_price}
+              required
+            />
+            <p className="text-sm text-muted-foreground">
+              What others pay for one voice call to you.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="video_price">Video call amount (KSh)</Label>
+            <Input
+              id="video_price"
+              name="video_price"
+              type="number"
+              min={0}
+              step="1"
+              defaultValue={p.video_call_unlock_price}
+              required
+            />
+            <p className="text-sm text-muted-foreground">
+              What others pay for one video call to you.
+            </p>
+          </div>
         </div>
         <Button type="submit" size="lg" disabled={save.isPending}>
           {save.isPending ? "Saving…" : "Save profile"}

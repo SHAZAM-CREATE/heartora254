@@ -10,12 +10,16 @@ import { supabase } from "@/lib/supabase";
 import type { WalletTransaction, Withdrawal } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/wallet")({
-  head: () => ({ meta: [{ title: "Wallet — heartora254" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Wallet — heartora254" }, { name: "robots", content: "noindex" }],
+  }),
   component: WalletPage,
 });
 
 const labels: Record<WalletTransaction["type"], string> = {
   whatsapp_unlock: "WhatsApp unlock",
+  audio_call_unlock: "Voice call unlock",
+  video_call_unlock: "Video call unlock",
   referral: "Referral",
   withdrawal: "Withdrawal",
   withdrawal_refund: "Withdrawal returned",
@@ -56,6 +60,8 @@ function WalletPage() {
         withdrawals: wd.data as Withdrawal[],
         balance: transactions.reduce((a, t) => a + t.amount, 0),
         unlocks: sum("whatsapp_unlock"),
+        audioCalls: sum("audio_call_unlock"),
+        videoCalls: sum("video_call_unlock"),
         referrals: sum("referral"),
       };
     },
@@ -96,15 +102,29 @@ function WalletPage() {
         </p>
       ) : (
         <>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="bg-gradient-primary shadow-elegant rounded-3xl p-6 text-primary-foreground">
               <p className="text-sm opacity-90">Available to withdraw</p>
-              <p className="mt-2 font-display text-3xl font-semibold">{formatKsh(wallet.data.balance)}</p>
+              <p className="mt-2 font-display text-3xl font-semibold">
+                {formatKsh(wallet.data.balance)}
+              </p>
             </div>
             <div className="rounded-3xl border border-border bg-card p-6">
               <p className="text-sm text-muted-foreground">WhatsApp unlock earnings</p>
               <p className="mt-2 font-display text-3xl font-semibold text-foreground">
                 {formatKsh(wallet.data.unlocks)}
+              </p>
+            </div>
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <p className="text-sm text-muted-foreground">Voice call earnings</p>
+              <p className="mt-2 font-display text-3xl font-semibold text-foreground">
+                {formatKsh(wallet.data.audioCalls)}
+              </p>
+            </div>
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <p className="text-sm text-muted-foreground">Video call earnings</p>
+              <p className="mt-2 font-display text-3xl font-semibold text-foreground">
+                {formatKsh(wallet.data.videoCalls)}
               </p>
             </div>
             <div className="rounded-3xl border border-border bg-card p-6">
@@ -157,8 +177,8 @@ function WalletPage() {
             <h2 className="text-xl font-semibold text-foreground">History</h2>
             {wallet.data.transactions.length === 0 ? (
               <p className="mt-3 text-muted-foreground">
-                No earnings yet. Share your invite link or set your WhatsApp unlock price on the
-                Profile page.
+                No earnings yet. Share your invite link or set your WhatsApp and call unlock prices
+                on the Profile page.
               </p>
             ) : (
               <ul className="mt-3 divide-y divide-border rounded-3xl border border-border bg-card">
@@ -170,7 +190,11 @@ function WalletPage() {
                         {new Date(t.created_at).toLocaleDateString()}
                       </span>
                     </span>
-                    <span className={t.amount < 0 ? "text-destructive" : "font-semibold text-foreground"}>
+                    <span
+                      className={
+                        t.amount < 0 ? "text-destructive" : "font-semibold text-foreground"
+                      }
+                    >
                       {t.amount < 0 ? "−" : "+"}
                       {formatKsh(Math.abs(t.amount))}
                     </span>
