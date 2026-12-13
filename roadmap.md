@@ -8,4 +8,4 @@
 - [ ] Signed-in pages and a real M-Pesa payment have not been tried yet: needs the user to register and pay once
 - [ ] Video and audio calls on the person page (buttons are disabled for now)
 - [x] Sign-up without email confirmation; password reset by email through Resend
-- [ ] Reset emails use Resend's test sender until the user gives an address on a domain verified in Resend (SENDER in src/lib/account.server.ts)
+- [ ] A real password reset email has not been tried end to end: needs the user to request one for their own account

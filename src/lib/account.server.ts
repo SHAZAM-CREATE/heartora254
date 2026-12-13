@@ -2,8 +2,9 @@ import { getAdminClient } from "./admin.server";
 import { buildResetLink } from "./reset-link";
 
 const RESEND_URL = "https://connector-gateway.lovable.dev/resend/emails";
-// Resend's test sender only reaches the Resend account owner; replace with an address on a verified domain.
-const SENDER = "heartora254 <onboarding@resend.dev>";
+// The sender must be on a domain verified in the linked Resend account; replies go to the owner's inbox.
+const SENDER = "heartora254 <noreply@comradestore.co.ke>";
+const REPLY_TO = "josephkinyua1235@gmail.com";
 
 export type NewMember = {
   name: string;
@@ -65,6 +66,7 @@ export async function sendPasswordReset(email: string, origin: string): Promise<
     body: JSON.stringify({
       from: SENDER,
       to: [email],
+      reply_to: REPLY_TO,
       subject: "Reset your heartora254 password",
       text: `Someone asked to reset the password for your heartora254 account.\n\nChoose a new password here:\n${link}\n\nThe link works once and expires soon. If this was not you, ignore this email.`,
       html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#2b1b22">
