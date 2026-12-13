@@ -1,0 +1,81 @@
+import { getAdminClient } from "./admin.server";
+import { buildResetLink } from "./reset-link";
+
+const RESEND_URL = "https://connector-gateway.lovable.dev/resend/emails";
+// Resend's test sender only reaches the Resend account owner; replace with an address on a verified domain.
+const SENDER = "heartora254 <onboarding@resend.dev>";
+
+export type NewMember = {
+  name: string;
+  age: number;
+  location: string;
+  whatsapp: string;
+  email: string;
+  password: string;
+  ref?: string;
+};
+
+// Creates the account already confirmed, so new members can log in without an email link.
+export async function createMember(
+  input: NewMember,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const admin = getAdminClient();
+  const { error } = await admin.auth.admin.createUser({
+    email: input.email,
+    password: input.password,
+    email_confirm: true,
+    user_metadata: {
+      name: input.name,
+      age: String(input.age),
+      location: input.location,
+      whatsapp_number: input.whatsapp,
+      contact_number: input.whatsapp,
+      ...(input.ref ? { ref: input.ref } : {}),
+    },
+  });
+  if (!error) return { ok: true };
+  if (/already (been )?registered|already exists/i.test(error.message)) {
+    return { ok: false, message: "An account with this email already exists. Log in instead." };
+  }
+  if (/password/i.test(error.message)) return { ok: false, message: error.message };
+  console.error(`Sign-up failed: ${error.message}`);
+  return { ok: false, message: "We could not create your account. Please try again." };
+}
+
+// Emails a one-time reset link through Resend. Says nothing about whether the email has an account.
+export async function sendPasswordReset(email: string, origin: string): Promise<void> {
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const resendKey = process.env["RESEND_API_KEY"];
+  if (!lovableKey || !resendKey) {
+    console.error("Resend is not connected");
+    return;
+  }
+  const admin = getAdminClient();
+  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+  const tokenHash = data?.properties?.hashed_token;
+  if (error || !tokenHash) return; // no such account
+  const link = buildResetLink(origin, tokenHash);
+  const response = await fetch(RESEND_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${lovableKey}`,
+      "X-Connection-Api-Key": resendKey,
+    },
+    body: JSON.stringify({
+      from: SENDER,
+      to: [email],
+      subject: "Reset your heartora254 password",
+      text: `Someone asked to reset the password for your heartora254 account.\n\nChoose a new password here:\n${link}\n\nThe link works once and expires soon. If this was not you, ignore this email.`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#2b1b22">
+<h1 style="font-size:22px;margin:0 0 12px">Reset your password</h1>
+<p style="font-size:15px;line-height:1.5">Someone asked to reset the password for your heartora254 account. Use the button below to choose a new one.</p>
+<p style="margin:24px 0"><a href="${link}" style="background:#b3123f;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:15px;display:inline-block">Choose a new password</a></p>
+<p style="font-size:13px;line-height:1.5;color:#6b5a60">The link works once and expires soon. If this was not you, ignore this email and your password stays the same.</p>
+</div>`,
+    }),
+  });
+  if (!response.ok) {
+    console.error(`Resend request failed [${response.status}]: ${await response.text()}`);
+  }
+}

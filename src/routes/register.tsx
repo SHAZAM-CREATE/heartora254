@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { registerMember } from "@/lib/account.functions";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/register")({
@@ -29,9 +31,9 @@ export const Route = createFileRoute("/register")({
 
 function RegisterPage() {
   const { ref } = Route.useSearch();
+  const register = useServerFn(registerMember);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sentTo, setSentTo] = useState("");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,44 +46,38 @@ function RegisterPage() {
     }
     setBusy(true);
     setError("");
-    const { data, error: err } = await supabase.auth.signUp({
-      email: get("email"),
-      password: String(f.get("password") ?? ""),
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
+    const email = get("email");
+    const password = String(f.get("password") ?? "");
+    try {
+      const made = await register({
         data: {
           name: get("name"),
-          age: String(age),
+          age,
           location: get("location"),
-          whatsapp_number: get("whatsapp"),
-          contact_number: get("whatsapp"),
+          whatsapp: get("whatsapp"),
+          email,
+          password,
           ...(ref ? { ref } : {}),
         },
-      },
-    });
-    setBusy(false);
+      });
+      if (!made.ok) {
+        setBusy(false);
+        setError(made.message);
+        return;
+      }
+    } catch {
+      setBusy(false);
+      setError("We could not create your account. Check your details and try again.");
+      return;
+    }
+    // No email confirmation: the new member is logged in straight away.
+    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
-      setError(err.message);
+      setBusy(false);
+      setError("Your account is ready. Please log in.");
       return;
     }
-    if (data.session) {
-      window.location.assign("/browse");
-      return;
-    }
-    setSentTo(get("email"));
-  }
-
-  if (sentTo) {
-    return (
-      <AuthShell title="Check your email" intro={`We sent a confirmation link to ${sentTo}.`}>
-        <p className="text-sm text-muted-foreground">
-          Open the link in that email to confirm your account, then log in.
-        </p>
-        <Button asChild size="lg" className="mt-6 w-full">
-          <Link to="/login">Go to login</Link>
-        </Button>
-      </AuthShell>
-    );
+    window.location.assign("/browse");
   }
 
   return (
