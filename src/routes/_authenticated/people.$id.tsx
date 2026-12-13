@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessageCircle, Phone, Video } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Avatar } from "@/components/Avatar";
 import { Chat } from "@/components/Chat";
+import { MpesaPay } from "@/components/MpesaPay";
 import { Button } from "@/components/ui/button";
 import { formatKsh, meQuery, UUID_RE } from "@/lib/me";
 import { supabase } from "@/lib/supabase";
@@ -105,12 +107,17 @@ function PersonPage() {
                 {p.name || "This member"} asks {formatKsh(p.whatsapp_unlock_price)} to share their
                 WhatsApp number.
               </p>
-              <Button className="mt-4" disabled>
-                Unlock for {formatKsh(p.whatsapp_unlock_price)}
-              </Button>
-              <p role="status" className="mt-2 text-sm text-secondary-foreground/80">
-                M-Pesa payments are being connected.
-              </p>
+              <div className="mt-4 max-w-sm">
+                <MpesaPay
+                  kind="whatsapp_unlock"
+                  targetUserId={p.id}
+                  label={`Unlock for ${formatKsh(p.whatsapp_unlock_price)}`}
+                  onPaid={() => {
+                    toast.success("WhatsApp number unlocked");
+                    void whatsapp.refetch();
+                  }}
+                />
+              </div>
             </>
           )}
         </div>

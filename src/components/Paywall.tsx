@@ -1,13 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { MpesaPay } from "@/components/MpesaPay";
 import { formatKsh, settingsQuery } from "@/lib/me";
 
 // Shown right after login until the joining fee is paid; profiles stay hidden behind it.
 export function Paywall() {
   const settings = useQuery(settingsQuery);
+  const queryClient = useQueryClient();
   return (
     <div className="mx-auto max-w-md px-5 py-16">
       <div className="shadow-elegant rounded-3xl border border-border bg-card p-8 text-center">
@@ -21,18 +21,16 @@ export function Paywall() {
         <p className="mt-6 font-display text-5xl font-semibold text-primary">
           {settings.data ? formatKsh(settings.data.premium_fee) : "…"}
         </p>
-        <form className="mt-8 space-y-4 text-left" onSubmit={(e) => e.preventDefault()}>
-          <div className="space-y-2">
-            <Label htmlFor="mpesa-phone">M-Pesa phone number</Label>
-            <Input id="mpesa-phone" type="tel" placeholder="07XX XXX XXX" required />
-          </div>
-          <Button type="submit" size="lg" className="w-full" disabled>
-            Pay with M-Pesa
-          </Button>
-          <p role="status" className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            M-Pesa payments are being connected. You will be able to pay here soon.
-          </p>
-        </form>
+        <div className="mt-8">
+          <MpesaPay
+            kind="premium"
+            label="Pay with M-Pesa"
+            onPaid={() => {
+              toast.success("Welcome to heartora254!");
+              void queryClient.invalidateQueries({ queryKey: ["me"] });
+            }}
+          />
+        </div>
       </div>
     </div>
   );
