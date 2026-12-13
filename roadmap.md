@@ -8,4 +8,4 @@
 - [ ] Profile editing and referral link (50% of joining fee)
 - [ ] Admin dashboard: fees, minimum withdrawal, delete profiles, approve payments, totals (admin email known; waits on Supabase link)
 - [x] Supabase setup script written and tested (docs/supabase-setup.sql); user must run it once in their Supabase SQL Editor
-- [ ] Waiting on: Supabase publishable key, SUPABASE_SERVICE_ROLE_KEY secret, PayHero details (check PayHero docs, then connect)
+- [ ] Waiting on: Supabase publishable key (secret key saved as HEARTORA_SUPABASE_SECRET_KEY), user running the setup script, PayHero details (check PayHero docs, then connect)
