@@ -6,13 +6,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { deleteMember } from "@/lib/admin.functions";
+import { deleteMember, setMemberPremium } from "@/lib/admin.functions";
 import { formatKsh, meQuery, settingsQuery } from "@/lib/me";
 import { supabase } from "@/lib/supabase";
 import type { Payment, Withdrawal } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — heartora254" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Admin — heartora254" }, { name: "robots", content: "noindex" }],
+  }),
   component: AdminPage,
 });
 
@@ -23,7 +25,9 @@ function AdminPage() {
   if (!me.data) return null;
   if (!me.data.isAdmin) {
     return (
-      <p className="px-5 py-16 text-center text-muted-foreground">This page is for the admin only.</p>
+      <p className="px-5 py-16 text-center text-muted-foreground">
+        This page is for the admin only.
+      </p>
     );
   }
   return <Dashboard adminId={me.data.userId} />;
@@ -33,6 +37,7 @@ function Dashboard({ adminId }: { adminId: string }) {
   const queryClient = useQueryClient();
   const settings = useQuery(settingsQuery);
   const removeMember = useServerFn(deleteMember);
+  const changePremium = useServerFn(setMemberPremium);
 
   const admin = useQuery({
     queryKey: ["admin"],
@@ -103,6 +108,16 @@ function Dashboard({ adminId }: { adminId: string }) {
     onError: (e) => toast.error(e.message),
   });
 
+  const premium = useMutation({
+    mutationFn: (input: { userId: string; premiumPaid: boolean }) => changePremium({ data: input }),
+    onSuccess: (_d, input) => {
+      toast.success(input.premiumPaid ? "Member is now premium" : "Premium revoked");
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: ["profiles"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const remove = useMutation({
     mutationFn: (userId: string) => removeMember({ data: { userId } }),
     onSuccess: () => {
@@ -151,16 +166,35 @@ function Dashboard({ adminId }: { adminId: string }) {
           </div>
 
           {settings.data ? (
-            <form onSubmit={onSettings} className="mt-8 rounded-3xl border border-border bg-card p-6">
+            <form
+              onSubmit={onSettings}
+              className="mt-8 rounded-3xl border border-border bg-card p-6"
+            >
               <h2 className="text-xl font-semibold text-foreground">Amounts</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div className="space-y-2">
                   <Label htmlFor="premium_fee">Joining fee (KSh)</Label>
-                  <Input id="premium_fee" name="premium_fee" type="number" min={0} step="1" defaultValue={settings.data.premium_fee} required />
+                  <Input
+                    id="premium_fee"
+                    name="premium_fee"
+                    type="number"
+                    min={0}
+                    step="1"
+                    defaultValue={settings.data.premium_fee}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="min_withdrawal">Minimum withdrawal (KSh)</Label>
-                  <Input id="min_withdrawal" name="min_withdrawal" type="number" min={0} step="1" defaultValue={settings.data.min_withdrawal} required />
+                  <Input
+                    id="min_withdrawal"
+                    name="min_withdrawal"
+                    type="number"
+                    min={0}
+                    step="1"
+                    defaultValue={settings.data.min_withdrawal}
+                    required
+                  />
                 </div>
                 <Button type="submit" disabled={saveSettings.isPending}>
                   Save amounts
@@ -170,22 +204,36 @@ function Dashboard({ adminId }: { adminId: string }) {
           ) : null}
 
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-foreground">Withdrawals waiting for approval</h2>
+            <h2 className="text-xl font-semibold text-foreground">
+              Withdrawals waiting for approval
+            </h2>
             {admin.data.withdrawals.length === 0 ? (
               <p className="mt-3 text-muted-foreground">Nothing to approve.</p>
             ) : (
               <ul className="mt-3 divide-y divide-border rounded-3xl border border-border bg-card">
                 {admin.data.withdrawals.map((w) => (
-                  <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                  <li
+                    key={w.id}
+                    className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
+                  >
                     <span className="min-w-0 text-foreground">
                       <strong>{names.get(w.user_id) ?? "Member"}</strong> · {formatKsh(w.amount)} to{" "}
                       {w.phone}
                     </span>
                     <span className="flex shrink-0 gap-2">
-                      <Button size="sm" disabled={review.isPending} onClick={() => review.mutate({ id: w.id, approve: true })}>
+                      <Button
+                        size="sm"
+                        disabled={review.isPending}
+                        onClick={() => review.mutate({ id: w.id, approve: true })}
+                      >
                         Approve
                       </Button>
-                      <Button size="sm" variant="outline" disabled={review.isPending} onClick={() => review.mutate({ id: w.id, approve: false })}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={review.isPending}
+                        onClick={() => review.mutate({ id: w.id, approve: false })}
+                      >
                         Reject
                       </Button>
                     </span>
@@ -202,25 +250,42 @@ function Dashboard({ adminId }: { adminId: string }) {
             ) : (
               <ul className="mt-3 divide-y divide-border rounded-3xl border border-border bg-card">
                 {admin.data.members.map((m) => (
-                  <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 text-sm">
+                  <li
+                    key={m.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 text-sm"
+                  >
                     <span className="min-w-0 truncate text-foreground">
                       <strong>{m.name || "Member"}</strong>
                       <span className="ml-2 text-muted-foreground">
                         {m.location} · {m.premium_paid ? "Paid" : "Not paid"}
                       </span>
                     </span>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={remove.isPending}
-                      onClick={() => {
-                        if (window.confirm(`Delete ${m.name || "this member"}'s profile for good?`)) {
-                          remove.mutate(m.id);
+                    <span className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={premium.isPending || remove.isPending}
+                        onClick={() =>
+                          premium.mutate({ userId: m.id, premiumPaid: !m.premium_paid })
                         }
-                      }}
-                    >
-                      Delete
-                    </Button>
+                      >
+                        {m.premium_paid ? "Revoke premium" : "Make premium"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={remove.isPending || premium.isPending}
+                        onClick={() => {
+                          if (
+                            window.confirm(`Delete ${m.name || "this member"}'s profile for good?`)
+                          ) {
+                            remove.mutate(m.id);
+                          }
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -234,10 +299,14 @@ function Dashboard({ adminId }: { adminId: string }) {
             ) : (
               <ul className="mt-3 divide-y divide-border rounded-3xl border border-border bg-card">
                 {admin.data.payments.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                  <li
+                    key={p.id}
+                    className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
+                  >
                     <span className="text-foreground">
                       {names.get(p.user_id) ?? "Member"} ·{" "}
-                      {p.kind === "premium" ? "Joining fee" : "WhatsApp unlock"} · {formatKsh(p.amount)}
+                      {p.kind === "premium" ? "Joining fee" : "WhatsApp unlock"} ·{" "}
+                      {formatKsh(p.amount)}
                     </span>
                     <span className="rounded-full bg-secondary px-3 py-1 text-secondary-foreground capitalize">
                       {p.status}

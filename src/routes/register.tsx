@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerMember } from "@/lib/account.functions";
+import { uploadProfilePhoto } from "@/lib/avatar";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/register")({
@@ -34,9 +35,14 @@ function RegisterPage() {
   const register = useServerFn(registerMember);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [accountCreated, setAccountCreated] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (accountCreated) {
+      window.location.assign("/browse");
+      return;
+    }
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const age = Number(get("age"));
@@ -48,6 +54,7 @@ function RegisterPage() {
     setError("");
     const email = get("email");
     const password = String(f.get("password") ?? "");
+    const photo = f.get("photo");
     try {
       const made = await register({
         data: {
@@ -71,11 +78,28 @@ function RegisterPage() {
       return;
     }
     // No email confirmation: the new member is logged in straight away.
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: auth, error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
       setBusy(false);
       setError("Your account is ready. Please log in.");
       return;
+    }
+    if (photo instanceof File && photo.size > 0 && auth.user) {
+      try {
+        const avatarUrl = await uploadProfilePhoto(photo, auth.user.id);
+        const { error: photoError } = await supabase
+          .from("profiles")
+          .update({ avatar_url: avatarUrl })
+          .eq("id", auth.user.id);
+        if (photoError) throw new Error(photoError.message);
+      } catch {
+        setBusy(false);
+        setAccountCreated(true);
+        setError(
+          "Your account is ready, but the photo could not be uploaded. Continue, then add it from My profile.",
+        );
+        return;
+      }
     }
     window.location.assign("/browse");
   }
@@ -83,6 +107,11 @@ function RegisterPage() {
   return (
     <AuthShell title="Create your account" intro="It takes a minute. Your match may be waiting.">
       <form className="space-y-4" onSubmit={onSubmit}>
+        <div className="space-y-2">
+          <Label htmlFor="photo">Profile picture (optional)</Label>
+          <Input id="photo" name="photo" type="file" accept="image/*" />
+          <p className="text-sm text-muted-foreground">JPG, PNG or another image, up to 5 MB.</p>
+        </div>
         <div className="space-y-2">
           <Label htmlFor="name">Name</Label>
           <Input id="name" name="name" autoComplete="name" maxLength={60} required />
@@ -99,7 +128,14 @@ function RegisterPage() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="whatsapp">WhatsApp number</Label>
-          <Input id="whatsapp" name="whatsapp" type="tel" autoComplete="tel" maxLength={20} required />
+          <Input
+            id="whatsapp"
+            name="whatsapp"
+            type="tel"
+            autoComplete="tel"
+            maxLength={20}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -126,9 +162,20 @@ function RegisterPage() {
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          {busy ? "Creating account…" : "Create account"}
-        </Button>
+        {accountCreated ? (
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            onClick={() => window.location.assign("/browse")}
+          >
+            Continue to my account
+          </Button>
+        ) : (
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>
+            {busy ? "Creating account…" : "Create account"}
+          </Button>
+        )}
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already a member?{" "}

@@ -6,11 +6,14 @@ import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { uploadProfilePhoto } from "@/lib/avatar";
 import { formatKsh, meQuery, settingsQuery } from "@/lib/me";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_authenticated/profile")({
-  head: () => ({ meta: [{ title: "My profile — heartora254" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "My profile — heartora254" }, { name: "robots", content: "noindex" }],
+  }),
   component: ProfilePage,
 });
 
@@ -31,10 +34,27 @@ function ProfilePage() {
         .eq("user_id", myId)
         .maybeSingle();
       if (error) throw new Error(error.message);
-      return (data as { contact_number: string; whatsapp_number: string } | null) ?? {
-        contact_number: "",
-        whatsapp_number: "",
-      };
+      return (
+        (data as { contact_number: string; whatsapp_number: string } | null) ?? {
+          contact_number: "",
+          whatsapp_number: "",
+        }
+      );
+    },
+  });
+
+  const referrals = useQuery({
+    queryKey: ["referrals", myId],
+    enabled: Boolean(myId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id,name,location,premium_paid")
+        .eq("referred_by", myId)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      return data as { id: string; name: string; location: string; premium_paid: boolean }[];
     },
   });
 
@@ -52,16 +72,7 @@ function ProfilePage() {
         location: get("location"),
         whatsapp_unlock_price: price,
       };
-      if (photo) {
-        if (photo.size > 5 * 1024 * 1024) throw new Error("Photo must be smaller than 5 MB");
-        const ext = (photo.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const path = `${myId}/avatar-${Date.now()}.${ext || "jpg"}`;
-        const up = await supabase.storage
-          .from("avatars")
-          .upload(path, photo, { contentType: photo.type });
-        if (up.error) throw new Error(up.error.message);
-        update["avatar_url"] = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-      }
+      if (photo) update["avatar_url"] = await uploadProfilePhoto(photo, myId);
       const p = await supabase.from("profiles").update(update).eq("id", myId);
       if (p.error) throw new Error(p.error.message);
       const c = await supabase.from("private_contacts").upsert({
@@ -115,16 +126,73 @@ function ProfilePage() {
             : "You earn a share of the joining fee for everyone who joins with your link."}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Input readOnly value={link} aria-label="Your invite link" className="min-w-0 flex-1 bg-card text-foreground" />
+          <Input
+            readOnly
+            value={link}
+            aria-label="Your invite link"
+            className="min-w-0 flex-1 bg-card text-foreground"
+          />
           <Button variant="secondary" onClick={copy}>
             Copy link
           </Button>
         </div>
       </section>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-5 rounded-3xl border border-border bg-card p-6">
+      <section className="mt-8 rounded-3xl border border-border bg-card p-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-semibold text-foreground">My invited members</h2>
+          {referrals.data ? (
+            <span className="text-sm text-muted-foreground">{referrals.data.length} joined</span>
+          ) : null}
+        </div>
+        {referrals.isPending ? (
+          <p className="mt-4 text-muted-foreground">Loading invited members…</p>
+        ) : referrals.isError ? (
+          <p role="alert" className="mt-4 text-destructive">
+            {referrals.error.message}
+          </p>
+        ) : referrals.data.length === 0 ? (
+          <p className="mt-4 text-muted-foreground">
+            No invited members yet. Copy your link above and share it with friends.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border">
+            {referrals.data.map((member) => (
+              <li
+                key={member.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-4"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">{member.name || "Member"}</p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {member.location || "Location not set"}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    member.premium_paid
+                      ? "bg-primary/10 text-primary"
+                      : "bg-secondary text-secondary-foreground"
+                  }`}
+                >
+                  {member.premium_paid ? "Premium" : "Non-premium"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <form
+        onSubmit={onSubmit}
+        className="mt-8 space-y-5 rounded-3xl border border-border bg-card p-6"
+      >
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
-          <Avatar url={p.avatar_url} name={p.name} className="size-20 shrink-0 rounded-full text-2xl" />
+          <Avatar
+            url={p.avatar_url}
+            name={p.name}
+            className="size-20 shrink-0 rounded-full text-2xl"
+          />
           <div className="min-w-0 space-y-2">
             <Label htmlFor="photo">Profile picture</Label>
             <Input
@@ -142,26 +210,60 @@ function ProfilePage() {
         <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
           <div className="space-y-2">
             <Label htmlFor="age">Age</Label>
-            <Input id="age" name="age" type="number" min={18} max={120} defaultValue={p.age ?? ""} required />
+            <Input
+              id="age"
+              name="age"
+              type="number"
+              min={18}
+              max={120}
+              defaultValue={p.age ?? ""}
+              required
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="location">County or country</Label>
-            <Input id="location" name="location" defaultValue={p.location} maxLength={60} required />
+            <Input
+              id="location"
+              name="location"
+              defaultValue={p.location}
+              maxLength={60}
+              required
+            />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="contact">Contact number</Label>
-            <Input id="contact" name="contact" type="tel" maxLength={20} defaultValue={contacts.data?.contact_number ?? ""} />
+            <Input
+              id="contact"
+              name="contact"
+              type="tel"
+              maxLength={20}
+              defaultValue={contacts.data?.contact_number ?? ""}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="whatsapp">WhatsApp number</Label>
-            <Input id="whatsapp" name="whatsapp" type="tel" maxLength={20} defaultValue={contacts.data?.whatsapp_number ?? ""} />
+            <Input
+              id="whatsapp"
+              name="whatsapp"
+              type="tel"
+              maxLength={20}
+              defaultValue={contacts.data?.whatsapp_number ?? ""}
+            />
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="price">WhatsApp unlock amount (KSh)</Label>
-          <Input id="price" name="price" type="number" min={0} step="1" defaultValue={p.whatsapp_unlock_price} required />
+          <Input
+            id="price"
+            name="price"
+            type="number"
+            min={0}
+            step="1"
+            defaultValue={p.whatsapp_unlock_price}
+            required
+          />
           <p className="text-sm text-muted-foreground">
             What others pay to see your WhatsApp number. It goes to your wallet.
           </p>

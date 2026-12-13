@@ -2,10 +2,11 @@
 
 - [x] Home page with Register and Login buttons
 - [x] Supabase setup script written and tested (docs/supabase-setup.sql)
-- [x] Register, login, browse, person profile with messaging, messages list, wallet, profile editing with invite link, admin dashboard (built; not yet tried signed in)
+- [x] Register, login, browse, person profile with messaging, messages list, wallet, profile editing with invite link, admin dashboard
 - [x] Setup script has been run on the user's Supabase (tables answer as of 11:37 UTC 13 Dec)
 - [x] PayHero M-Pesa prompts for the joining fee and WhatsApp unlock, with confirmation checked against Pay Hero (built; no real payment made yet)
-- [ ] Signed-in pages and a real M-Pesa payment have not been tried yet: needs the user to register and pay once
+- [ ] A real M-Pesa payment has not been tried yet: needs the user to pay once
 - [ ] Video and audio calls on the person page (buttons are disabled for now)
 - [x] Sign-up without email confirmation; password reset by email through Resend
 - [ ] A real password reset email has not been tried end to end: needs the user to request one for their own account
+- [x] Registration photo upload, county search, invited-member list, and admin premium controls (tested with temporary accounts)
