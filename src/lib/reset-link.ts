@@ -1,20 +1,27 @@
-// Picks the site address a password reset link points to. The request's own address is
-// trusted; the browser-sent Origin is used only on the local dev server, where the
-// request address is localhost. Why: a forged Origin must never steer a reset link elsewhere.
+const LIVE_ORIGIN = "https://heartora254.lovable.app";
+const PREVIEW_ORIGIN = "https://id-preview--a7231932-388d-4a5a-af18-edb8e46e0b2f.lovable.app";
+
+// Only actual app addresses may receive reset credentials, never an editor or proxy address.
 export function resetLinkOrigin(requestUrl: string, originHeader: string | null): string {
-  const own = new URL(requestUrl);
-  const isLocal = own.hostname === "localhost" || own.hostname === "127.0.0.1";
-  if (isLocal && originHeader) {
+  for (const candidate of [requestUrl, originHeader]) {
+    if (!candidate) continue;
     try {
-      const sent = new URL(originHeader);
-      if (sent.protocol === "https:") return sent.origin;
+      const origin = new URL(candidate).origin;
+      if (origin === LIVE_ORIGIN || origin === PREVIEW_ORIGIN) return origin;
     } catch {
-      // fall through to the request's own address
+      // Unknown request addresses fall back to the published app.
     }
   }
-  return own.origin;
+  return LIVE_ORIGIN;
 }
 
 export function buildResetLink(origin: string, tokenHash: string): string {
-  return `${origin}/reset-password?token_hash=${encodeURIComponent(tokenHash)}`;
+  const link = new URL("/reset-password", origin);
+  link.searchParams.set("token_hash", tokenHash);
+  return link.href;
+}
+
+export function isRecoveryLink(search: string, hash: string): boolean {
+  return new URLSearchParams(hash.replace(/^#/, "")).get("type") === "recovery" ||
+    new URLSearchParams(search.replace(/^\?/, "")).has("token_hash");
 }

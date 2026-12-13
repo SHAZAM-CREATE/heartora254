@@ -52,7 +52,11 @@ export async function sendPasswordReset(email: string, origin: string): Promise<
     return;
   }
   const admin = getAdminClient();
-  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "recovery",
+    email,
+    options: { redirectTo: new URL("/reset-password", origin).href },
+  });
   const tokenHash = data?.properties?.hashed_token;
   if (error || !tokenHash) return; // no such account
   const link = buildResetLink(origin, tokenHash);

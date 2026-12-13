@@ -12,8 +12,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { supabase } from "../lib/supabase";
+import { supabase, startedWithPasswordRecovery } from "../lib/supabase";
 import { Toaster } from "../components/ui/sonner";
+import { isRecoveryLink } from "../lib/reset-link";
 
 function NotFoundComponent() {
   return (
@@ -131,7 +132,25 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    // Older recovery emails land on / with credentials in the fragment.
+    // Keep those credentials on this origin and show the reset form, not the home page.
+    if (window.location.pathname !== "/reset-password" &&
+        (startedWithPasswordRecovery || isRecoveryLink(window.location.search, window.location.hash))) {
+      const tokenHash = new URLSearchParams(window.location.search).get("token_hash");
+      void router.navigate({
+        to: "/reset-password",
+        search: tokenHash ? { token_hash: tokenHash } : {},
+        hash: window.location.hash.slice(1) || "type=recovery",
+        replace: true,
+      });
+    }
     const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        if (window.location.pathname !== "/reset-password") {
+          void router.navigate({ to: "/reset-password", hash: "type=recovery", replace: true });
+        }
+        return;
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();

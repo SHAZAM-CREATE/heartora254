@@ -9,4 +9,5 @@
 - [ ] Video and audio calls on the person page (buttons are disabled for now)
 - [x] Sign-up without email confirmation; password reset by email through Resend
 - [ ] A real password reset email has not been tried end to end: needs the user to request one for their own account
+- [x] Correct reset-email destinations and verify new and legacy password recovery with a temporary account (password changes and fresh sign-in passed; temporary account removed)
 - [x] Registration photo upload, county search, invited-member list, and admin premium controls (tested with temporary accounts)

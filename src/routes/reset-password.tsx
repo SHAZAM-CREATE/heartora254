@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase";
+import { supabase, startedWithPasswordRecovery } from "@/lib/supabase";
+import { isRecoveryLink } from "@/lib/reset-link";
 
 export const Route = createFileRoute("/reset-password")({
   validateSearch: (s: Record<string, unknown>): { token_hash?: string } => {
@@ -31,8 +32,33 @@ function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [verified, setVerified] = useState(false);
+  const [checking, setChecking] = useState(!tokenHash);
 
-  if (!tokenHash) {
+  useEffect(() => {
+    if (tokenHash) return;
+    let active = true;
+    async function checkRecoverySession() {
+      try {
+        if (startedWithPasswordRecovery || isRecoveryLink(window.location.search, window.location.hash)) {
+          // getUser waits for the auth client to finish consuming a legacy recovery fragment.
+          const { data, error: sessionError } = await supabase.auth.getUser();
+          if (active && data.user && !sessionError) setVerified(true);
+        }
+      } catch {
+        if (active) setVerified(false);
+      } finally {
+        if (active) setChecking(false);
+      }
+    }
+    void checkRecoverySession();
+    return () => { active = false; };
+  }, [tokenHash]);
+
+  if (checking) {
+    return <AuthShell title="Checking your reset link" intro="Please wait a moment."><p role="status">Checking…</p></AuthShell>;
+  }
+
+  if (!tokenHash && !verified) {
     return (
       <AuthShell title="This link is not valid" intro="Ask for a new password reset link and try again.">
         <Button asChild size="lg" className="w-full">
