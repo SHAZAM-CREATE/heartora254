@@ -1,11 +1,9 @@
 # Roadmap
 
 - [x] Home page with Register and Login buttons
-- [ ] Accounts: register, login, profiles (own Supabase chosen; waits on its project URL and keys)
-- [ ] Joining fee paid by PayHero STK push before profiles show (waits on Supabase link; user has PayHero details ready to enter)
-- [ ] Browse page and person profile: message, video call, audio call, WhatsApp unlock
-- [ ] Wallet: unlock and referral earnings, withdrawals
-- [ ] Profile editing and referral link (50% of joining fee)
-- [ ] Admin dashboard: fees, minimum withdrawal, delete profiles, approve payments, totals (admin email known; waits on Supabase link)
-- [x] Supabase setup script written and tested (docs/supabase-setup.sql); user must run it once in their Supabase SQL Editor
-- [ ] Waiting on: Supabase publishable key (secret key saved as HEARTORA_SUPABASE_SECRET_KEY), user running the setup script, PayHero details (check PayHero docs, then connect)
+- [x] Supabase setup script written and tested (docs/supabase-setup.sql)
+- [x] Register, login, browse, person profile with messaging, messages list, wallet, profile editing with invite link, admin dashboard (built; not yet tried signed in)
+- [ ] User must run docs/supabase-setup.sql once in their Supabase SQL Editor (tables were missing at 11:04 UTC 13 Dec); then test sign-up, browse, wallet and admin signed in
+- [ ] PayHero STK push: joining fee on the Paywall and WhatsApp unlock on the person page. API: POST https://backend.payhero.co.ke/api/v2/payments (Basic auth; amount, phone_number, channel_id, provider "m-pesa", external_reference, callback_url); confirm with GET /api/v2/transaction-status?reference= before calling complete_payment. Callback route under src/routes/api/public/.
+- [ ] Video and audio calls on the person page (buttons are disabled for now)
+- [ ] Password reset page (not requested yet; offer it)

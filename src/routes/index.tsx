@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MessageCircle, Phone, Video, Wallet, Gift, Users } from "lucide-react";
 import heroCouple from "@/assets/hero-couple.jpg";
+import { AccountLinks } from "@/components/AccountLinks";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
@@ -73,12 +74,7 @@ function Index() {
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
         <Logo />
         <nav className="flex shrink-0 items-center gap-2" aria-label="Account">
-          <Button asChild variant="ghost">
-            <Link to="/login">Login</Link>
-          </Button>
-          <Button asChild>
-            <Link to="/register">Register</Link>
-          </Button>
+          <AccountLinks />
         </nav>
       </header>
 

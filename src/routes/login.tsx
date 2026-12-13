@@ -1,8 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -22,9 +24,34 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setError("");
+    const { error: err } = await supabase.auth.signInWithPassword({
+      email: String(f.get("email") ?? "").trim(),
+      password: String(f.get("password") ?? ""),
+    });
+    setBusy(false);
+    if (err) {
+      setError(
+        err.message === "Email not confirmed"
+          ? "Please confirm your email first, using the link we sent you."
+          : err.message,
+      );
+      return;
+    }
+    await navigate({ to: "/browse" });
+  }
+
   return (
     <AuthShell title="Welcome back" intro="Log in to pick up where you left off.">
-      <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
+      <form className="space-y-5" onSubmit={onSubmit}>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required />
@@ -39,12 +66,14 @@ function LoginPage() {
             required
           />
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled>
-          Log in
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy ? "Logging in…" : "Log in"}
         </Button>
-        <p role="status" className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-          Log-in is not open yet. Accounts are being set up.
-        </p>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New here?{" "}
