@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerMember } from "@/lib/account.functions";
 import { uploadProfilePhoto } from "@/lib/avatar";
-import { registrationRequestMessage } from "@/lib/registration";
+import { REGISTRATION_ERROR_MESSAGE } from "@/lib/registration";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/register")({
@@ -76,7 +76,7 @@ function RegisterPage() {
     } catch (error) {
       console.error("Registration request failed", error);
       setBusy(false);
-      setError(registrationRequestMessage(error));
+      setError(REGISTRATION_ERROR_MESSAGE);
       return;
     }
     // No email confirmation: the new member is logged in straight away.

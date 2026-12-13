@@ -1,5 +1,6 @@
 import { getAdminClient } from "./admin.server";
 import { buildResetLink } from "./reset-link";
+import { REGISTRATION_ERROR_MESSAGE } from "./registration";
 
 const RESEND_URL = "https://connector-gateway.lovable.dev/resend/emails";
 // The sender must be on a domain verified in the linked Resend account; replies go to the owner's inbox.
@@ -38,9 +39,8 @@ export async function createMember(
   if (/already (been )?registered|already exists/i.test(error.message)) {
     return { ok: false, message: "An account with this email already exists. Log in instead." };
   }
-  if (/password/i.test(error.message)) return { ok: false, message: error.message };
   console.error(`Sign-up failed: ${error.message}`);
-  return { ok: false, message: `Account creation was rejected: ${error.message}` };
+  return { ok: false, message: REGISTRATION_ERROR_MESSAGE };
 }
 
 // Emails a one-time reset link through Resend. Says nothing about whether the email has an account.

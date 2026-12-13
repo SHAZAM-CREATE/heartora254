@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const REGISTRATION_ERROR_MESSAGE = "Could not create your account. Please try again.";
+
 const registrationSchema = z.object({
   name: z.string().trim().min(1).max(60),
   age: z.number().int().min(18).max(120),
@@ -37,9 +39,3 @@ export function validateRegistration(
   return { success: false, message: `${label}: ${issue?.message ?? "Invalid input"}` };
 }
 
-// Keep unexpected client-side failures visible instead of replacing them with a generic message.
-export function registrationRequestMessage(error: unknown): string {
-  if (error instanceof Error && error.message)
-    return `Registration request failed: ${error.message}`;
-  return `Registration request failed: ${String(error)}`;
-}

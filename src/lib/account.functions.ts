@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createMember, sendPasswordReset } from "./account.server";
-import { validateRegistration } from "./registration";
+import { REGISTRATION_ERROR_MESSAGE, validateRegistration } from "./registration";
 import { resetLinkOrigin } from "./reset-link";
 
 export const registerMember = createServerFn({ method: "POST" })
@@ -16,7 +16,7 @@ export const registerMember = createServerFn({ method: "POST" })
       console.error("Account creation threw an unexpected error", error);
       return {
         ok: false as const,
-        message: `Account creation failed: ${error instanceof Error ? error.message : String(error)}`,
+        message: REGISTRATION_ERROR_MESSAGE,
       };
     }
   });

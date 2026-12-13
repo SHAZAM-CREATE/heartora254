@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { registrationRequestMessage, validateRegistration } from "@/lib/registration";
+import { validateRegistration } from "@/lib/registration";
 
 const validRegistration = {
   name: "Mary",
@@ -32,9 +32,4 @@ describe("registration error reporting", () => {
     if (!result.success) expect(result.message).toContain("72");
   });
 
-  it("preserves the actual request failure", () => {
-    expect(registrationRequestMessage(new Error("Server function info not found"))).toBe(
-      "Registration request failed: Server function info not found",
-    );
-  });
 });
