@@ -33,3 +33,5 @@ use the editor.
 - Colors, gradients, shadows and fonts are tokens in `src/styles.css` (`bg-gradient-primary`, `shadow-elegant`, `bg-wine`); components never hard-code colors. Why: one place to restyle.
 - The brand mark lives in `src/components/Logo.tsx` and `public/favicon.svg`; change both together. Why: tab icon must match the logo.
 - Money rules (fees, referral share, minimum withdrawal) are read from admin-editable settings on the server, never hard-coded in components. Why: the admin changes them at runtime.
+- The database is the user's own Supabase project; its schema lives in `docs/supabase-setup.sql`, which the user runs by hand. Schema changes go in a new numbered `docs/supabase-update-NN.sql` for them to run. Why: Lovable cannot run migrations there.
+- Wallet credits, payment completion and withdrawals happen only inside the database functions (`complete_payment`, `request_withdrawal`, `review_withdrawal`), never in app code. Why: keeps money changes atomic and tamper-proof.
