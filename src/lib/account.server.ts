@@ -40,7 +40,7 @@ export async function createMember(
   }
   if (/password/i.test(error.message)) return { ok: false, message: error.message };
   console.error(`Sign-up failed: ${error.message}`);
-  return { ok: false, message: "We could not create your account. Please try again." };
+  return { ok: false, message: `Account creation was rejected: ${error.message}` };
 }
 
 // Emails a one-time reset link through Resend. Says nothing about whether the email has an account.

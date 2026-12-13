@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerMember } from "@/lib/account.functions";
 import { uploadProfilePhoto } from "@/lib/avatar";
+import { registrationRequestMessage } from "@/lib/registration";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/register")({
@@ -72,9 +73,10 @@ function RegisterPage() {
         setError(made.message);
         return;
       }
-    } catch {
+    } catch (error) {
+      console.error("Registration request failed", error);
       setBusy(false);
-      setError("We could not create your account. Check your details and try again.");
+      setError(registrationRequestMessage(error));
       return;
     }
     // No email confirmation: the new member is logged in straight away.
@@ -149,6 +151,7 @@ function RegisterPage() {
             type="password"
             autoComplete="new-password"
             minLength={8}
+            maxLength={72}
             required
           />
         </div>
