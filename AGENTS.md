@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Colors, gradients, shadows and fonts are tokens in `src/styles.css` (`bg-gradient-primary`, `shadow-elegant`, `bg-wine`); components never hard-code colors. Why: one place to restyle.
+- The brand mark lives in `src/components/Logo.tsx` and `public/favicon.svg`; change both together. Why: tab icon must match the logo.
+- Money rules (fees, referral share, minimum withdrawal) are read from admin-editable settings on the server, never hard-coded in components. Why: the admin changes them at runtime.
