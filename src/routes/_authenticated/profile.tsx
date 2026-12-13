@@ -58,7 +58,7 @@ function ProfilePage() {
         const path = `${myId}/avatar-${Date.now()}.${ext || "jpg"}`;
         const up = await supabase.storage
           .from("avatars")
-          .upload(path, photo, { contentType: photo.type, upsert: true });
+          .upload(path, photo, { contentType: photo.type });
         if (up.error) throw new Error(up.error.message);
         update["avatar_url"] = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
       }
