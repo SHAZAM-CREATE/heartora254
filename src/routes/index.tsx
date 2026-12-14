@@ -96,9 +96,8 @@ function Index() {
               interest.
             </p>
             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-              Get to know each other through messages, voice calls and video calls, then unlock a member’s WhatsApp
-              number when you’re ready to connect there. Members set their own WhatsApp and call unlock prices and
-              receive earnings in their wallet. Create your account for free; a joining fee applies before browsing
+              Get to know each other through messages, voice calls and video calls, then get a member’s WhatsApp number
+              when you’re ready to connect there. Create your account for free; a joining fee applies before browsing
               member profiles.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
