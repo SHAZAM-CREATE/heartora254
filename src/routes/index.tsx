@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Meet Kenyan singles on Heartora254. Search profiles by county, chat, connect through voice and video calls, and  WhatsApp contacts. For adults 18+.",
+          "Meet Kenyan singles on Heartora254. Search profiles by county, chat, connect through voice and video calls, and WhatsApp contacts. For adults 18+.",
       },
       { property: "og:title", content: "Heartora254 — Dating in Kenya & Meeting Kenyan Singles" },
       {
