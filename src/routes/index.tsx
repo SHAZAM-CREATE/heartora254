@@ -10,21 +10,23 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "heartora254 — Meet someone real" },
+      { title: "Heartora254 — Dating in Kenya & Meeting Kenyan Singles" },
       {
         name: "description",
         content:
-          "heartora254 is a dating site for meeting real people across Kenya and beyond: browse profiles, chat, call and connect on WhatsApp.",
+           "Meet Kenyan singles on Heartora254. Search profiles by county, chat, connect through voice and video calls, and unlock WhatsApp contacts. For adults 18+.",
       },
-      { property: "og:title", content: "heartora254 — Meet someone real" },
+      { property: "og:title", content: "Heartora254 — Dating in Kenya & Meeting Kenyan Singles" },
       {
         property: "og:description",
         content:
-          "Browse profiles, message, call and connect on WhatsApp. Earn when people unlock your number or join through your link.",
+           "Meet singles across Kenya and beyond. Find profiles by county, start a conversation, and connect through voice calls, video calls or WhatsApp.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://heartora254.lovable.app/" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://heartora254.lovable.app/" }],
   }),
   component: Index,
 });
@@ -85,12 +87,20 @@ function Index() {
               Dating, the Kenyan way
             </p>
             <h1 className="mt-6 text-5xl leading-[1.05] font-semibold text-balance text-foreground sm:text-6xl lg:text-7xl">
-              Meet someone <em className="text-primary">real</em>, right where you are.
+               Heartora254: meet <em className="text-primary">Kenyan singles</em>.
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-              heartora254 brings together singles from every county and beyond. Browse profiles,
-              chat, call, and move to WhatsApp when it feels right.
+               Discover dating in Kenya with heartora254, a dating website for adults 18 and over.
+               Meet singles from Nairobi, Meru, Mombasa and counties across Kenya, or connect with
+               people beyond its borders. Search by county, browse member photos and profiles,
+               and start a conversation with someone who catches your interest.
             </p>
+             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
+               Get to know each other through messages, voice calls and video calls, then unlock
+               a member’s WhatsApp number when you’re ready to connect there. Members set their
+               own WhatsApp and call unlock prices and receive earnings in their wallet. Create
+               your account for free; a joining fee applies before browsing member profiles.
+             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button asChild size="lg" className="bg-gradient-primary shadow-elegant h-13 px-8">
                 <Link to="/register">Register free</Link>
