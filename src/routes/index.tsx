@@ -49,13 +49,13 @@ const features = [
   },
   {
     icon: Phone,
-    title: "Unlock WhatsApp numbers",
-    text: "Each member sets the price to unlock their own WhatsApp number.",
+    title: "WhatsApp numbers",
+    text: "Get their own WhatsApp number to connect with them.",
   },
   {
     icon: Wallet,
     title: "A wallet that pays you",
-    text: "Earnings from unlocks and invites land in your wallet, ready to withdraw.",
+    text: "Earn from unlocks and invites  which land in your wallet, ready to withdraw.",
   },
   {
     icon: Gift,
