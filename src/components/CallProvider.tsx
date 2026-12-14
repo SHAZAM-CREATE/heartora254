@@ -12,7 +12,13 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
-import { callMediaConstraints, mediaPermissionMessage, type CallKind, type CallRecord, type CallSignal } from "@/lib/call-types";
+import {
+  callMediaConstraints,
+  mediaPermissionMessage,
+  type CallKind,
+  type CallRecord,
+  type CallSignal,
+} from "@/lib/call-types";
 import { supabase } from "@/lib/supabase";
 
 const FINAL_STATUSES = new Set(["ended", "declined", "missed"]);
@@ -84,7 +90,10 @@ export function CallProvider({ myId, children }: { myId: string; children: React
       if (!current) return;
       updateCall(null);
       closeDevices();
-      const { error } = await supabase.rpc("finish_call", { _call_id: current.id, _status: status });
+      const { error } = await supabase.rpc("finish_call", {
+        _call_id: current.id,
+        _status: status,
+      });
       if (error) console.error("Could not update call status", error.message);
       void queryClient.invalidateQueries({ queryKey: ["call-access"] });
     },
@@ -199,7 +208,9 @@ export function CallProvider({ myId, children }: { myId: string; children: React
 
   const openMedia = useCallback(async (kind: CallKind) => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Calls need a secure HTTPS connection and a browser with camera and microphone support.");
+      throw new Error(
+        "Calls need a secure HTTPS connection and a browser with camera and microphone support.",
+      );
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia(callMediaConstraints(kind));
@@ -298,7 +309,11 @@ export function CallProvider({ myId, children }: { myId: string; children: React
         if (!next.id || (next.caller_id !== myId && next.receiver_id !== myId)) return;
         const current = callRef.current;
         if (!current) {
-          if (payload.eventType === "INSERT" && next.receiver_id === myId && next.status === "ringing") {
+          if (
+            payload.eventType === "INSERT" &&
+            next.receiver_id === myId &&
+            next.status === "ringing"
+          ) {
             setPeerNameHint("Member");
             updateCall(next);
           }
@@ -311,8 +326,10 @@ export function CallProvider({ myId, children }: { myId: string; children: React
           return;
         }
         if (FINAL_STATUSES.has(next.status)) {
-          if (next.status === "declined") toast.message("The call was declined. Your call credit is still available.");
-          if (next.status === "missed") toast.message("The call was not answered. Your call credit is still available.");
+          if (next.status === "declined")
+            toast.message("The call was declined. Your call credit is still available.");
+          if (next.status === "missed")
+            toast.message("The call was not answered. Your call credit is still available.");
           updateCall(null);
           closeDevices();
           void queryClient.invalidateQueries({ queryKey: ["call-access"] });
@@ -324,10 +341,34 @@ export function CallProvider({ myId, children }: { myId: string; children: React
           ringTimeout.current = null;
         }
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals" }, (payload) => {
-        signalHandler.current(payload.new as CallSignal);
-      })
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "call_signals" },
+        (payload) => {
+          signalHandler.current(payload.new as CallSignal);
+        },
+      )
       .subscribe();
+    // Recover a recent invitation after a reconnect; old invitations are ignored.
+    void supabase
+      .from("calls")
+      .select("id,caller_id,receiver_id,kind,status,unlock_id,created_at,answered_at,ended_at")
+      .eq("receiver_id", myId)
+      .eq("status", "ringing")
+      .gt("created_at", new Date(Date.now() - RING_TIMEOUT_MS).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .then(({ data, error }) => {
+        if (error) {
+          console.error("Could not check incoming calls", error.message);
+          return;
+        }
+        const incoming = data?.[0] as CallRecord | undefined;
+        if (incoming && !callRef.current) {
+          setPeerNameHint("Member");
+          updateCall(incoming);
+        }
+      });
     return () => {
       void supabase.removeChannel(channel);
       closeDevices();
@@ -444,7 +485,11 @@ function CallOverlay(props: OverlayProps) {
       <audio ref={remoteAudio} autoPlay className="hidden" />
       {incoming ? (
         <div className="w-full max-w-sm rounded-3xl bg-card p-8 text-center text-card-foreground shadow-elegant">
-          <Avatar url={props.peerAvatar} name={props.peerName} className="mx-auto size-24 rounded-full text-3xl" />
+          <Avatar
+            url={props.peerAvatar}
+            name={props.peerName}
+            className="mx-auto size-24 rounded-full text-3xl"
+          />
           <h2 className="mt-5 text-3xl font-semibold">{props.peerName}</h2>
           <p className="mt-2 text-muted-foreground">{status}</p>
           <div className="mt-8 flex justify-center gap-4">
@@ -461,15 +506,26 @@ function CallOverlay(props: OverlayProps) {
         <div className="flex h-full w-full max-w-5xl flex-col items-center justify-center gap-5">
           <div className="text-center">
             <h2 className="text-2xl font-semibold">{props.peerName}</h2>
-            <p className="mt-1 text-sm text-wine-foreground/80" role="status">{status}</p>
+            <p className="mt-1 text-sm text-wine-foreground/80" role="status">
+              {status}
+            </p>
           </div>
           {isVideo ? (
             <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-3xl bg-wine shadow-elegant">
               {props.remoteStream ? (
-                <video ref={remoteVideo} autoPlay playsInline className="h-full w-full object-cover" />
+                <video
+                  ref={remoteVideo}
+                  autoPlay
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <div className="flex h-full min-h-72 items-center justify-center">
-                  <Avatar url={props.peerAvatar} name={props.peerName} className="size-28 rounded-full text-4xl" />
+                  <Avatar
+                    url={props.peerAvatar}
+                    name={props.peerName}
+                    className="size-28 rounded-full text-4xl"
+                  />
                 </div>
               )}
               <video
@@ -483,15 +539,29 @@ function CallOverlay(props: OverlayProps) {
             </div>
           ) : (
             <div className="flex flex-1 items-center justify-center">
-              <Avatar url={props.peerAvatar} name={props.peerName} className="size-36 rounded-full text-5xl" />
+              <Avatar
+                url={props.peerAvatar}
+                name={props.peerName}
+                className="size-36 rounded-full text-5xl"
+              />
             </div>
           )}
           <div className="flex items-center gap-3 pb-2">
-            <Button variant="secondary" size="icon" onClick={props.onMute} aria-label={props.muted ? "Unmute microphone" : "Mute microphone"}>
+            <Button
+              variant="secondary"
+              size="icon"
+              onClick={props.onMute}
+              aria-label={props.muted ? "Unmute microphone" : "Mute microphone"}
+            >
               {props.muted ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
             </Button>
             {isVideo ? (
-              <Button variant="secondary" size="icon" onClick={props.onCamera} aria-label={props.cameraOff ? "Turn camera on" : "Turn camera off"}>
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={props.onCamera}
+                aria-label={props.cameraOff ? "Turn camera on" : "Turn camera off"}
+              >
                 {props.cameraOff ? <VideoOff aria-hidden="true" /> : <Video aria-hidden="true" />}
               </Button>
             ) : null}
