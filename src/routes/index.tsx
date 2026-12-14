@@ -14,13 +14,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-           "Meet Kenyan singles on Heartora254. Search profiles by county, chat, connect through voice and video calls, and unlock WhatsApp contacts. For adults 18+.",
+          "Meet Kenyan singles on Heartora254. Search profiles by county, chat, connect through voice and video calls, and  WhatsApp contacts. For adults 18+.",
       },
       { property: "og:title", content: "Heartora254 — Dating in Kenya & Meeting Kenyan Singles" },
       {
         property: "og:description",
         content:
-           "Meet singles across Kenya and beyond. Find profiles by county, start a conversation, and connect through voice calls, video calls or WhatsApp.",
+          "Meet singles across Kenya and beyond. Find profiles by county, start a conversation, and connect through voice calls, video calls or WhatsApp.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://heartora254.lovable.app/" },
@@ -87,20 +87,20 @@ function Index() {
               Dating, the Kenyan way
             </p>
             <h1 className="mt-6 text-5xl leading-[1.05] font-semibold text-balance text-foreground sm:text-6xl lg:text-7xl">
-               Heartora254: meet <em className="text-primary">Kenyan singles</em>.
+              Heartora254: meet <em className="text-primary">Kenyan singles</em>.
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-               Discover dating in Kenya with heartora254, a dating website for adults 18 and over.
-               Meet singles from Nairobi, Meru, Mombasa and counties across Kenya, or connect with
-               people beyond its borders. Search by county, browse member photos and profiles,
-               and start a conversation with someone who catches your interest.
+              Discover dating in Kenya with heartora254, a dating website for adults 18 and over. Meet singles from
+              Nairobi, Meru, Mombasa and counties across Kenya, or connect with people beyond its borders. Search by
+              county, browse member photos and profiles, and start a conversation with someone who catches your
+              interest.
             </p>
-             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-               Get to know each other through messages, voice calls and video calls, then unlock
-               a member’s WhatsApp number when you’re ready to connect there. Members set their
-               own WhatsApp and call unlock prices and receive earnings in their wallet. Create
-               your account for free; a joining fee applies before browsing member profiles.
-             </p>
+            <p className="mt-4 max-w-xl text-lg text-muted-foreground">
+              Get to know each other through messages, voice calls and video calls, then unlock a member’s WhatsApp
+              number when you’re ready to connect there. Members set their own WhatsApp and call unlock prices and
+              receive earnings in their wallet. Create your account for free; a joining fee applies before browsing
+              member profiles.
+            </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button asChild size="lg" className="bg-gradient-primary shadow-elegant h-13 px-8">
                 <Link to="/register">Register free</Link>
@@ -128,9 +128,7 @@ function Index() {
 
         <section className="bg-wine text-wine-foreground">
           <div className="mx-auto max-w-6xl px-5 py-20">
-            <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
-              Everything you need to find your person
-            </h2>
+            <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">Everything you need to find your person</h2>
             <ul className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {features.map((f) => (
                 <li key={f.title}>
