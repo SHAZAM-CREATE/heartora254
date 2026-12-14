@@ -97,8 +97,7 @@ function Index() {
             </p>
             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
               Get to know each other through messages, voice calls and video calls, then get a member’s WhatsApp number
-              when you’re ready to connect there. Create your account for free; a joining fee applies before browsing
-              member profiles.
+              when you’re ready to connect there. Create your account for free today.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button asChild size="lg" className="bg-gradient-primary shadow-elegant h-13 px-8">
