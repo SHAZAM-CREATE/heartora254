@@ -25,6 +25,44 @@ describe("payment channel configuration", () => {
 });
 
 describe("payment initiation", () => {
+  it("uses PayHero directly on external hosts with API credentials", async () => {
+    vi.stubEnv("PAYHERO_CHANNEL_ID", "6969");
+    vi.stubEnv("PAYHERO_API_USERNAME", "test-user");
+    vi.stubEnv("PAYHERO_API_PASSWORD", "test-pass");
+    vi.stubEnv("LOVABLE_API_KEY", "");
+    vi.stubEnv("UDC_PAY_HERO_API_KEY", "");
+    const paymentId = "direct-payment-test";
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const insert = vi.fn().mockReturnValue({
+      select: () => ({ single: async () => ({ data: { id: paymentId }, error: null }) }),
+    });
+    const from = vi.fn((table: string) => {
+      if (table === "profiles") return {
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { premium_paid: false }, error: null }) }) }),
+      };
+      if (table === "settings") return {
+        select: () => ({ single: async () => ({ data: { premium_fee: 321 }, error: null }) }),
+      };
+      return { insert, update: () => ({ eq }) };
+    });
+    vi.mocked(getAdminClient).mockReturnValue({ from } as unknown as ReturnType<typeof getAdminClient>);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ reference: "provider-test" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await startPayment({
+      userId: "member-test", kind: "premium", targetUserId: null,
+      phone: "0712345678", callbackUrl: "https://heartora254.site/api/public/payhero-callback",
+    });
+
+    expect(result).toEqual({ status: "started", paymentId });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://backend.payhero.co.ke/api/v2/payments",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Basic dGVzdC11c2VyOnRlc3QtcGFzcw==" }),
+      }),
+    );
+  });
+
   it("sends a server-priced M-Pesa request when the channel setting is absent", async () => {
     vi.stubEnv("PAYHERO_CHANNEL_ID", "");
     vi.stubEnv("LOVABLE_API_KEY", "test-key");

@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Payment channel resolution uses the existing public channel when the deployment setting is absent, while credentials stay server-only; why: external deployments do not inherit Lovable settings.
+- Payments use the linked PayHero connector on Lovable, or server-only `PAYHERO_API_USERNAME` and `PAYHERO_API_PASSWORD` on external deployments; the public channel defaults to the existing channel when unset. Why: external deployments do not inherit Lovable settings or connector credentials.
 - Colors, gradients, shadows and fonts are tokens in `src/styles.css` (`bg-gradient-primary`, `shadow-elegant`, `bg-wine`); components never hard-code colors. Why: one place to restyle.
 - The brand mark lives in `src/components/Logo.tsx` and `public/favicon.svg`; change both together. Why: tab icon must match the logo.
 - Money rules (fees, referral share, minimum withdrawal) are read from admin-editable settings on the server, never hard-coded in components. Why: the admin changes them at runtime.

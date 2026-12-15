@@ -1,6 +1,32 @@
 import { getAdminClient } from "./admin.server";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_pay_hero";
+const PAYHERO_API_URL = "https://backend.payhero.co.ke";
+
+// External deployments use their own server-only PayHero API credentials.
+// The Lovable deployment keeps using the linked connector when direct credentials are absent.
+function payHeroConnection() {
+  const username = process.env["PAYHERO_API_USERNAME"]?.trim();
+  const password = process.env["PAYHERO_API_PASSWORD"];
+  if (username && password) {
+    return {
+      baseUrl: PAYHERO_API_URL,
+      headers: { Authorization: `Basic ${btoa(`${username}:${password}`)}` },
+    };
+  }
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["UDC_PAY_HERO_API_KEY"];
+  if (lovableKey && connectionKey) {
+    return {
+      baseUrl: GATEWAY_URL,
+      headers: {
+        Authorization: `Bearer ${lovableKey}`,
+        "X-Connection-Api-Key": connectionKey,
+      },
+    };
+  }
+  return null;
+}
 
 // The existing receiving channel is public configuration, not a credential.
 // External hosts do not inherit Lovable's environment settings.
@@ -10,14 +36,12 @@ export function paymentChannelId(value: string | undefined): number | null {
 }
 
 async function payhero(path: string, init?: { method: "POST"; body: unknown }) {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const connectionKey = process.env["UDC_PAY_HERO_API_KEY"];
-  if (!lovableKey || !connectionKey) throw new Error("Pay Hero is not connected");
-  const response = await fetch(`${GATEWAY_URL}${path}`, {
+  const connection = payHeroConnection();
+  if (!connection) throw new Error("Pay Hero is not connected");
+  const response = await fetch(`${connection.baseUrl}${path}`, {
     method: init?.method ?? "GET",
     headers: {
-      Authorization: `Bearer ${lovableKey}`,
-      "X-Connection-Api-Key": connectionKey,
+      ...connection.headers,
       "Content-Type": "application/json",
     },
     ...(init ? { body: JSON.stringify(init.body) } : {}),
@@ -133,8 +157,8 @@ export async function startPayment(input: StartInput): Promise<StartResult> {
     }
   }
 
-  if (!process.env["LOVABLE_API_KEY"] || !process.env["UDC_PAY_HERO_API_KEY"]) {
-    console.error("Payment deployment is missing the linked PayHero credentials.");
+  if (!payHeroConnection()) {
+    console.error("Payment deployment is missing PayHero credentials.");
     return {
       status: "error",
       message: "M-Pesa is unavailable on this website. Please contact the site owner to finish payment setup.",
