@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Correct missing payment-channel handling across deployments and test payment initiation
+- [ ] Verify a real M-Pesa payment on the affected website: needs deployed changes and the user's payment confirmation
 - [x] Home page with Register and Login buttons
 - [x] Supabase setup script written and tested (docs/supabase-setup.sql)
 - [x] Register, login, browse, person profile with messaging, messages list, wallet, profile editing with invite link, admin dashboard

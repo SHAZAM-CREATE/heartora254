@@ -2,6 +2,13 @@ import { getAdminClient } from "./admin.server";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_pay_hero";
 
+// The existing receiving channel is public configuration, not a credential.
+// External hosts do not inherit Lovable's environment settings.
+export function paymentChannelId(value: string | undefined): number | null {
+  const channelId = Number(value?.trim() || "6969");
+  return Number.isSafeInteger(channelId) && channelId > 0 ? channelId : null;
+}
+
 async function payhero(path: string, init?: { method: "POST"; body: unknown }) {
   const lovableKey = process.env["LOVABLE_API_KEY"];
   const connectionKey = process.env["UDC_PAY_HERO_API_KEY"];
@@ -43,8 +50,8 @@ export type StartResult =
   | { status: "error"; message: string };
 
 export async function startPayment(input: StartInput): Promise<StartResult> {
-  const channelId = Number(process.env["PAYHERO_CHANNEL_ID"]);
-  if (!Number.isInteger(channelId) || channelId <= 0) {
+  const channelId = paymentChannelId(process.env["PAYHERO_CHANNEL_ID"]);
+  if (channelId === null) {
     return { status: "error", message: "M-Pesa payments are not set up yet." };
   }
   const admin = getAdminClient();
@@ -124,6 +131,14 @@ export async function startPayment(input: StartInput): Promise<StartResult> {
       );
       if (amount <= 0) return { status: "done" };
     }
+  }
+
+  if (!process.env["LOVABLE_API_KEY"] || !process.env["UDC_PAY_HERO_API_KEY"]) {
+    console.error("Payment deployment is missing the linked PayHero credentials.");
+    return {
+      status: "error",
+      message: "M-Pesa is unavailable on this website. Please contact the site owner to finish payment setup.",
+    };
   }
 
   const created = await admin
