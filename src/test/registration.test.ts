@@ -8,6 +8,7 @@ const validRegistration = {
   whatsapp: "+254792818545",
   email: "MARYANN123@GMAIL.COM",
   password: "password123",
+  photo: new File(["profile"], "mary.jpg", { type: "image/jpeg" }),
 };
 
 describe("registration error reporting", () => {
@@ -15,6 +16,32 @@ describe("registration error reporting", () => {
     const result = validateRegistration(validRegistration);
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.email).toBe("maryann123@gmail.com");
+  });
+
+  it("accepts a profile photo submitted with the registration form", () => {
+    const form = new FormData();
+    Object.entries(validRegistration).forEach(([key, value]) => {
+      form.set(key, value instanceof File ? value : String(value));
+    });
+
+    const result = validateRegistration(form);
+
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.photo.name).toBe("mary.jpg");
+  });
+
+  it("requires a profile photo before registration can proceed", () => {
+    const form = new FormData();
+    Object.entries(validRegistration).forEach(([key, value]) => {
+      if (key !== "photo") form.set(key, String(value));
+    });
+
+    const result = validateRegistration(form);
+
+    expect(result).toEqual({
+      success: false,
+      message: "Profile picture: Choose an image file up to 5 MB",
+    });
   });
 
   it("returns the exact invalid field instead of throwing", () => {
@@ -31,5 +58,4 @@ describe("registration error reporting", () => {
     if (!result.success) expect(result.message).toContain("Password:");
     if (!result.success) expect(result.message).toContain("72");
   });
-
 });

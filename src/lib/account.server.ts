@@ -14,6 +14,7 @@ export type NewMember = {
   whatsapp: string;
   email: string;
   password: string;
+  photo: File;
   ref?: string;
 };
 
@@ -22,7 +23,22 @@ export async function createMember(
   input: NewMember,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const admin = getAdminClient();
-  const { error } = await admin.auth.admin.createUser({
+  const ext = (input.photo.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const photoPath = `registrations/${crypto.randomUUID()}/avatar.${ext || "jpg"}`;
+  const { error: uploadError } = await admin.storage
+    .from("avatars")
+    .upload(photoPath, input.photo, {
+      contentType: input.photo.type,
+    });
+  if (uploadError) {
+    console.error(`Profile photo upload failed: ${uploadError.message}`);
+    return {
+      ok: false,
+      message: "Could not upload your profile picture. Please try another image.",
+    };
+  }
+  const avatarUrl = admin.storage.from("avatars").getPublicUrl(photoPath).data.publicUrl;
+  const { data, error } = await admin.auth.admin.createUser({
     email: input.email,
     password: input.password,
     email_confirm: true,
@@ -32,15 +48,32 @@ export async function createMember(
       location: input.location,
       whatsapp_number: input.whatsapp,
       contact_number: input.whatsapp,
+      avatar_url: avatarUrl,
       ...(input.ref ? { ref: input.ref } : {}),
     },
   });
-  if (!error) return { ok: true };
-  if (/already (been )?registered|already exists/i.test(error.message)) {
-    return { ok: false, message: "An account with this email already exists. Log in instead." };
+  if (error) {
+    await admin.storage.from("avatars").remove([photoPath]);
+    if (/already (been )?registered|already exists/i.test(error.message)) {
+      return { ok: false, message: "An account with this email already exists. Log in instead." };
+    }
+    console.error(`Sign-up failed: ${error.message}`);
+    return { ok: false, message: REGISTRATION_ERROR_MESSAGE };
   }
-  console.error(`Sign-up failed: ${error.message}`);
-  return { ok: false, message: REGISTRATION_ERROR_MESSAGE };
+
+  const { error: profileError } = await admin
+    .from("profiles")
+    .update({ avatar_url: avatarUrl })
+    .eq("id", data.user.id);
+  if (profileError) {
+    console.error(`Profile photo could not be attached: ${profileError.message}`);
+    await Promise.all([
+      admin.auth.admin.deleteUser(data.user.id),
+      admin.storage.from("avatars").remove([photoPath]),
+    ]);
+    return { ok: false, message: REGISTRATION_ERROR_MESSAGE };
+  }
+  return { ok: true };
 }
 
 // Emails a one-time reset link through Resend. Says nothing about whether the email has an account.

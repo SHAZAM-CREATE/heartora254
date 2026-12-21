@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { registerMember } from "@/lib/account.functions";
-import { uploadProfilePhoto } from "@/lib/avatar";
-import { REGISTRATION_ERROR_MESSAGE } from "@/lib/registration";
+import { PROFILE_PHOTO_REQUIREMENT, REGISTRATION_ERROR_MESSAGE } from "@/lib/registration";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/register")({
@@ -36,16 +35,16 @@ function RegisterPage() {
   const register = useServerFn(registerMember);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [accountCreated, setAccountCreated] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (accountCreated) {
-      window.location.assign("/browse");
-      return;
-    }
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
+    const photo = f.get("photo");
+    if (!(photo instanceof File) || photo.size === 0) {
+      setError(PROFILE_PHOTO_REQUIREMENT);
+      return;
+    }
     const age = Number(get("age"));
     if (!Number.isInteger(age) || age < 18) {
       setError("You must be 18 or older to join.");
@@ -55,19 +54,9 @@ function RegisterPage() {
     setError("");
     const email = get("email");
     const password = String(f.get("password") ?? "");
-    const photo = f.get("photo");
+    if (ref) f.set("ref", ref);
     try {
-      const made = await register({
-        data: {
-          name: get("name"),
-          age,
-          location: get("location"),
-          whatsapp: get("whatsapp"),
-          email,
-          password,
-          ...(ref ? { ref } : {}),
-        },
-      });
+      const made = await register({ data: f });
       if (!made.ok) {
         setBusy(false);
         setError(made.message);
@@ -80,28 +69,11 @@ function RegisterPage() {
       return;
     }
     // No email confirmation: the new member is logged in straight away.
-    const { data: auth, error: err } = await supabase.auth.signInWithPassword({ email, password });
+    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
       setBusy(false);
       setError("Your account is ready. Please log in.");
       return;
-    }
-    if (photo instanceof File && photo.size > 0 && auth.user) {
-      try {
-        const avatarUrl = await uploadProfilePhoto(photo, auth.user.id);
-        const { error: photoError } = await supabase
-          .from("profiles")
-          .update({ avatar_url: avatarUrl })
-          .eq("id", auth.user.id);
-        if (photoError) throw new Error(photoError.message);
-      } catch {
-        setBusy(false);
-        setAccountCreated(true);
-        setError(
-          "Your account is ready, but the photo could not be uploaded. Continue, then add it from My profile.",
-        );
-        return;
-      }
     }
     window.location.assign("/browse");
   }
@@ -110,9 +82,18 @@ function RegisterPage() {
     <AuthShell title="Create your account" intro="It takes a minute. Your match may be waiting.">
       <form className="space-y-4" onSubmit={onSubmit}>
         <div className="space-y-2">
-          <Label htmlFor="photo">Profile picture (optional)</Label>
-          <Input id="photo" name="photo" type="file" accept="image/*" />
-          <p className="text-sm text-muted-foreground">JPG, PNG or another image, up to 5 MB.</p>
+          <Label htmlFor="photo">Profile picture (required)</Label>
+          <Input
+            id="photo"
+            name="photo"
+            type="file"
+            accept="image/*"
+            aria-describedby="photo-hint"
+            required
+          />
+          <p id="photo-hint" className="text-sm text-muted-foreground">
+            Required — choose a JPG, PNG or another image, up to 5 MB.
+          </p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="name">Name</Label>
@@ -165,20 +146,9 @@ function RegisterPage() {
             {error}
           </p>
         ) : null}
-        {accountCreated ? (
-          <Button
-            type="button"
-            size="lg"
-            className="w-full"
-            onClick={() => window.location.assign("/browse")}
-          >
-            Continue to my account
-          </Button>
-        ) : (
-          <Button type="submit" size="lg" className="w-full" disabled={busy}>
-            {busy ? "Creating account…" : "Create account"}
-          </Button>
-        )}
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy ? "Uploading photo & creating account…" : "Create account"}
+        </Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already a member?{" "}
