@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { profilesWithinAge, profileScreen } from "@/lib/profile-display";
 import type { PublicProfile } from "@/lib/types";
 
-const members = [18, 25, 40, null].map((age, index) => ({ id: String(index), age }) as PublicProfile);
+const members = [18, 25, 40, null].map(
+  (age, index) => ({ id: String(index), age }) as PublicProfile,
+);
 describe("Profile presentation", () => {
   it("keeps ages inclusive and does not filter unknown ages unless an age filter is active", () => {
     expect(profilesWithinAge(members)).toEqual(members);

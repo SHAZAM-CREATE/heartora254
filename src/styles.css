@@ -189,7 +189,7 @@
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.58014 0.20078 5.130);
+  --primary: oklch(0.58014 0.20078 5.13);
   --primary-foreground: oklch(1 0 0);
   --profile-press: oklch(0.48534 0.17225 6.554);
   --wine: oklch(0.23263 0.06346 319.309);
@@ -209,17 +209,30 @@
   color: var(--foreground);
 }
 
-.profile-ui h1, .profile-ui h2, .profile-ui h3 { color: var(--wine); }
-.profile-ui button, .profile-ui a, .profile-ui input {
+.profile-ui h1,
+.profile-ui h2,
+.profile-ui h3 {
+  color: var(--wine);
+}
+.profile-ui button,
+.profile-ui a,
+.profile-ui input {
   transition-duration: 180ms;
 }
-.profile-ui button { min-height: 44px; border-radius: 999px; }
-.profile-ui button[class*="bg-primary"]:hover { background: var(--profile-press); }
+.profile-ui button {
+  min-height: 44px;
+  border-radius: 999px;
+}
+.profile-ui button[class*="bg-primary"]:hover {
+  background: var(--profile-press);
+}
 .profile-ui :is(a, button, input):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
-.profile-ui button:active { transform: translateY(1px); }
+.profile-ui button:active {
+  transform: translateY(1px);
+}
 .profile-eyebrow::before {
   content: "";
   display: inline-block;
@@ -230,14 +243,41 @@
   margin-right: 8px;
   vertical-align: middle;
 }
-.profile-filter-bar { top: 113px; }
-@media (min-width: 640px) { .profile-filter-bar { top: 76px; } }
-@media (min-width: 1024px) { .profile-filter-bar { top: 65px; } }
-.profile-viewer { height: 100dvh; max-width: none; border-radius: 0; }
-.profile-viewer > button { width: 44px; height: 44px; }
-.profile-viewer > button svg { width: 22px; height: 22px; }
+.profile-filter-bar {
+  top: 113px;
+}
+@media (min-width: 640px) {
+  .profile-filter-bar {
+    top: 76px;
+  }
+}
+@media (min-width: 1024px) {
+  .profile-filter-bar {
+    top: 65px;
+  }
+}
+.profile-viewer {
+  height: 100dvh;
+  max-width: none;
+  border-radius: 0;
+}
+.profile-ui.profile-viewer {
+  background: var(--wine);
+  color: var(--wine-foreground);
+}
+.profile-ui.profile-viewer h2 { color: var(--wine-foreground); }
+.profile-viewer > button {
+  width: 44px;
+  height: 44px;
+}
+.profile-viewer > button svg {
+  width: 22px;
+  height: 22px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .profile-ui *, .profile-ui *::before, .profile-ui *::after {
+  .profile-ui *,
+  .profile-ui *::before,
+  .profile-ui *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

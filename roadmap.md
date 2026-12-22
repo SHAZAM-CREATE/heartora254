@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Refresh browse and individual profiles with the supplied mobile-first design, preserving backend logic
-- [ ] Verify profile grids, filters, photo viewer and existing action panels at mobile and desktop sizes
+- [x] Refresh browse and individual profiles with the supplied mobile-first design, preserving backend logic
+- [x] Verify profile grids, filters, photo viewer and existing action panels at mobile and desktop sizes with browser-only fixtures; all 30 tests passed
 
 - [x] Correct missing payment-channel handling and add direct PayHero credentials for external deployments, with payment-initiation tests
 - [ ] Verify a real M-Pesa payment on heartora254.site: needs the Vercel credentials, redeployment and the user's payment confirmation
