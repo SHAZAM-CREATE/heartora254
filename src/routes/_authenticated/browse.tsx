@@ -18,9 +18,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { countyFilterPattern } from "@/lib/county-search";
 import { meQuery } from "@/lib/me";
+import { needsPremium } from "@/lib/premium-access";
 import { profilesWithinAge, profileScreen } from "@/lib/profile-display";
 import { supabase } from "@/lib/supabase";
-import type { PublicProfile } from "@/lib/types";
+import type { ProfilePreview } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/browse")({
   validateSearch: z.object({
@@ -47,11 +48,22 @@ function BrowsePage() {
     search.minAge === undefined ? undefined : Math.max(18, Math.min(120, search.minAge));
   const maxAge =
     search.maxAge === undefined ? undefined : Math.max(18, Math.min(120, search.maxAge));
-  const page = Math.max(1, Math.min(17, Math.floor(search.page ?? 1)));
+  const requestedPage = Math.max(1, Math.min(17, Math.floor(search.page ?? 1)));
+  const previewOnly = needsPremium(
+    me.data?.isAdmin ?? false,
+    me.data?.profile.premium_paid ?? false,
+  );
   const people = useQuery({
-    queryKey: ["profiles", myId, county],
+    queryKey: ["profiles", myId, county, previewOnly],
     enabled: Boolean(myId),
     queryFn: async () => {
+      if (previewOnly) {
+        const { data, error } = await supabase.rpc("browse_profile_previews", {
+          _county: county ? countyFilterPattern(county) : null,
+        });
+        if (error) throw new Error(error.message);
+        return data as ProfilePreview[];
+      }
       let request = supabase
         .from("profiles")
         .select(
@@ -61,10 +73,12 @@ function BrowsePage() {
       if (county) request = request.ilike("location", countyFilterPattern(county));
       const { data, error } = await request.order("created_at", { ascending: false }).limit(200);
       if (error) throw new Error(error.message);
-      return data as PublicProfile[];
+      return data as ProfilePreview[];
     },
   });
   const matches = profilesWithinAge(people.data ?? [], minAge, maxAge);
+  const totalPages = Math.max(1, Math.ceil(matches.length / 12));
+  const page = Math.min(requestedPage, totalPages);
   const shown = profileScreen(matches, page);
   const activeCount =
     Number(Boolean(county)) + Number(minAge !== undefined || maxAge !== undefined);
@@ -340,30 +354,32 @@ function BrowsePage() {
               ))}
             </ul>
             <div className="mt-8 text-center">
-              <p className="text-sm text-muted-foreground">
-                Showing {shown.length} of {matches.length} profiles
+              <p role="status" className="text-sm text-muted-foreground">
+                Page {page} of {totalPages} · {shown.length} of {matches.length} profiles
                 {(people.data?.length ?? 0) === 200
                   ? " in this selection. Use location filters to explore more."
                   : ""}
               </p>
-              {shown.length < matches.length ? (
-                <Button
-                  variant="outline"
-                  className="mt-4 rounded-full px-8"
-                  onClick={() =>
-                    void navigate({
-                      search: (previous) => ({ ...previous, page: page + 1 }),
-                      replace: true,
-                    })
-                  }
-                >
-                  Load more
-                </Button>
-              ) : (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  You’re all caught up. A new connection starts with a hello.
-                </p>
-              )}
+              <nav aria-label="Profile pages" className="mt-4 flex justify-center gap-3">
+                {page > 1 ? (
+                  <Button asChild variant="outline" className="rounded-full px-6">
+                    <Link to="/browse" search={{ ...search, page: page - 1 }}>
+                      Previous page
+                    </Link>
+                  </Button>
+                ) : null}
+                {page < totalPages ? (
+                  <Button asChild variant="outline" className="rounded-full px-6">
+                    <Link to="/browse" search={{ ...search, page: page + 1 }}>
+                      Next page
+                    </Link>
+                  </Button>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    You’re all caught up. A new connection starts with a hello.
+                  </p>
+                )}
+              </nav>
             </div>
           </>
         )}

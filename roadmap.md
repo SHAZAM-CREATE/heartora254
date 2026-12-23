@@ -1,5 +1,11 @@
 # Roadmap
 
+- [x] Add eye toggles to all password fields
+- [x] Allow unpaid signed-in members to browse cards; show premium popup for profiles and other sections (external browse function still needs applying)
+- [x] Replace appended Load more profiles with next/previous pages
+- [ ] Apply browse-preview SQL on the external database: requires the owner to run the new update script
+- [x] Verify password toggles, premium popup, direct links, paid access and pagination with browser-only fixtures; all 32 tests pass
+
 - [x] Refresh browse and individual profiles with the supplied mobile-first design, preserving backend logic
 - [x] Verify profile grids, filters, photo viewer and existing action panels at mobile and desktop sizes with browser-only fixtures; all 30 tests passed
 

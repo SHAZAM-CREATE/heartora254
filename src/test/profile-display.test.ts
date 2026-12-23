@@ -11,10 +11,11 @@ describe("Profile presentation", () => {
     expect(profilesWithinAge(members, 18, 25).map((p) => p.age)).toEqual([18, 25]);
     expect(profilesWithinAge(members, 26).map((p) => p.age)).toEqual([40]);
   });
-  it("shows twelve cards initially and reveals more without dropping earlier cards", () => {
+  it("shows separate pages of twelve cards without repeating earlier cards", () => {
     const list = Array.from({ length: 30 }, (_, i) => ({ ...members[0]!, id: String(i) }));
     expect(profileScreen(list, 1)).toHaveLength(12);
-    expect(profileScreen(list, 2)).toEqual(list.slice(0, 24));
-    expect(profileScreen(list, 3)).toEqual(list);
+    expect(profileScreen(list, 2)).toEqual(list.slice(12, 24));
+    expect(profileScreen(list, 3)).toEqual(list.slice(24));
+    expect(profileScreen(list, 100)).toEqual(list.slice(24));
   });
 });

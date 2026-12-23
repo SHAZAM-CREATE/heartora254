@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Label } from "@/components/ui/label";
 import { registerMember } from "@/lib/account.functions";
 import { PROFILE_PHOTO_REQUIREMENT, REGISTRATION_ERROR_MESSAGE } from "@/lib/registration";
@@ -126,10 +127,9 @@ function RegisterPage() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             maxLength={72}

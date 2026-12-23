@@ -1,7 +1,11 @@
-import type { PublicProfile } from "./types";
+import type { ProfilePreview } from "./types";
 
 // Presentation-only filtering: preserve the existing member query and its access rules.
-export function profilesWithinAge(profiles: PublicProfile[], min?: number, max?: number) {
+export function profilesWithinAge<T extends ProfilePreview>(
+  profiles: T[],
+  min?: number,
+  max?: number,
+) {
   return profiles.filter((profile) => {
     if (min === undefined && max === undefined) return true;
     if (profile.age === null) return false;
@@ -9,6 +13,8 @@ export function profilesWithinAge(profiles: PublicProfile[], min?: number, max?:
   });
 }
 
-export function profileScreen(profiles: PublicProfile[], page: number) {
-  return profiles.slice(0, Math.max(1, Math.min(17, Math.floor(page) || 1)) * 12);
+export function profileScreen<T extends ProfilePreview>(profiles: T[], page: number) {
+  const lastPage = Math.max(1, Math.ceil(profiles.length / 12));
+  const current = Math.max(1, Math.min(lastPage, Math.floor(page) || 1));
+  return profiles.slice((current - 1) * 12, current * 12);
 }

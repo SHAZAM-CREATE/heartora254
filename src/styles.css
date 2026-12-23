@@ -275,6 +275,10 @@
   height: 22px;
 }
 @media (prefers-reduced-motion: reduce) {
+  .premium-dialog {
+    animation: none !important;
+    transition: none !important;
+  }
   .profile-ui *,
   .profile-ui *::before,
   .profile-ui *::after {

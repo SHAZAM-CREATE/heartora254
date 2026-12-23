@@ -24,6 +24,8 @@ export type PublicProfile = Pick<
   | "video_call_unlock_price"
 >;
 
+export type ProfilePreview = Pick<Profile, "id" | "name" | "age" | "location" | "avatar_url">;
+
 export type Settings = { premium_fee: number; min_withdrawal: number; referral_percent: number };
 
 export type WalletTransaction = {

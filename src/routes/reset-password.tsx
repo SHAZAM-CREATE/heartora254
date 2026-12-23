@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Label } from "@/components/ui/label";
 import { supabase, startedWithPasswordRecovery } from "@/lib/supabase";
 import { isRecoveryLink } from "@/lib/reset-link";
@@ -39,7 +39,10 @@ function ResetPasswordPage() {
     let active = true;
     async function checkRecoverySession() {
       try {
-        if (startedWithPasswordRecovery || isRecoveryLink(window.location.search, window.location.hash)) {
+        if (
+          startedWithPasswordRecovery ||
+          isRecoveryLink(window.location.search, window.location.hash)
+        ) {
           // getUser waits for the auth client to finish consuming a legacy recovery fragment.
           const { data, error: sessionError } = await supabase.auth.getUser();
           if (active && data.user && !sessionError) setVerified(true);
@@ -51,16 +54,25 @@ function ResetPasswordPage() {
       }
     }
     void checkRecoverySession();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [tokenHash]);
 
   if (checking) {
-    return <AuthShell title="Checking your reset link" intro="Please wait a moment."><p role="status">Checking…</p></AuthShell>;
+    return (
+      <AuthShell title="Checking your reset link" intro="Please wait a moment.">
+        <p role="status">Checking…</p>
+      </AuthShell>
+    );
   }
 
   if (!tokenHash && !verified) {
     return (
-      <AuthShell title="This link is not valid" intro="Ask for a new password reset link and try again.">
+      <AuthShell
+        title="This link is not valid"
+        intro="Ask for a new password reset link and try again."
+      >
         <Button asChild size="lg" className="w-full">
           <Link to="/forgot-password">Send a new link</Link>
         </Button>
@@ -80,7 +92,10 @@ function ResetPasswordPage() {
     setError("");
     // The link's one-time token is used only when the member submits, so email scanners cannot spend it.
     if (!verified && tokenHash) {
-      const { error: linkErr } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+      const { error: linkErr } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "recovery",
+      });
       if (linkErr) {
         setBusy(false);
         setError("This reset link has expired or was already used. Ask for a new one.");
@@ -102,10 +117,9 @@ function ResetPasswordPage() {
       <form className="space-y-5" onSubmit={onSubmit}>
         <div className="space-y-2">
           <Label htmlFor="password">New password</Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             required
@@ -113,10 +127,9 @@ function ResetPasswordPage() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm">Repeat new password</Label>
-          <Input
+          <PasswordInput
             id="confirm"
             name="confirm"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             required
