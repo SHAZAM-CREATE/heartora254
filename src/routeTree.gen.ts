@@ -17,9 +17,11 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedBrowseRouteImport } from './routes/_authenticated/browse'
+import { Route as AuthenticatedForeignersRouteImport } from './routes/_authenticated/foreigners'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
+import { Route as AuthenticatedForeignerIdRouteImport } from './routes/_authenticated/foreigner.$id'
 import { Route as AuthenticatedPeopleIdRouteImport } from './routes/_authenticated/people.$id'
 import { Route as ApiPublicPayheroCallbackRouteImport } from './routes/api/public/payhero-callback'
 
@@ -62,6 +64,11 @@ const AuthenticatedBrowseRoute = AuthenticatedBrowseRouteImport.update({
   path: '/browse',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedForeignersRoute = AuthenticatedForeignersRouteImport.update({
+  id: '/foreigners',
+  path: '/foreigners',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
@@ -77,6 +84,12 @@ const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedForeignerIdRoute =
+  AuthenticatedForeignerIdRouteImport.update({
+    id: '/foreigner/$id',
+    path: '/foreigner/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPeopleIdRoute = AuthenticatedPeopleIdRouteImport.update({
   id: '/people/$id',
   path: '/people/$id',
@@ -97,9 +110,11 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/browse': typeof AuthenticatedBrowseRoute
+  '/foreigners': typeof AuthenticatedForeignersRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/foreigner/$id': typeof AuthenticatedForeignerIdRoute
   '/people/$id': typeof AuthenticatedPeopleIdRoute
   '/api/public/payhero-callback': typeof ApiPublicPayheroCallbackRoute
 }
@@ -111,9 +126,11 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/browse': typeof AuthenticatedBrowseRoute
+  '/foreigners': typeof AuthenticatedForeignersRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/foreigner/$id': typeof AuthenticatedForeignerIdRoute
   '/people/$id': typeof AuthenticatedPeopleIdRoute
   '/api/public/payhero-callback': typeof ApiPublicPayheroCallbackRoute
 }
@@ -127,9 +144,11 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/browse': typeof AuthenticatedBrowseRoute
+  '/_authenticated/foreigners': typeof AuthenticatedForeignersRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
+  '/_authenticated/foreigner/$id': typeof AuthenticatedForeignerIdRoute
   '/_authenticated/people/$id': typeof AuthenticatedPeopleIdRoute
   '/api/public/payhero-callback': typeof ApiPublicPayheroCallbackRoute
 }
@@ -143,9 +162,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/browse'
+    | '/foreigners'
     | '/messages'
     | '/profile'
     | '/wallet'
+    | '/foreigner/$id'
     | '/people/$id'
     | '/api/public/payhero-callback'
   fileRoutesByTo: FileRoutesByTo
@@ -157,9 +178,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/browse'
+    | '/foreigners'
     | '/messages'
     | '/profile'
     | '/wallet'
+    | '/foreigner/$id'
     | '/people/$id'
     | '/api/public/payhero-callback'
   id:
@@ -172,9 +195,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/browse'
+    | '/_authenticated/foreigners'
     | '/_authenticated/messages'
     | '/_authenticated/profile'
     | '/_authenticated/wallet'
+    | '/_authenticated/foreigner/$id'
     | '/_authenticated/people/$id'
     | '/api/public/payhero-callback'
   fileRoutesById: FileRoutesById
@@ -247,6 +272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBrowseRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/foreigners': {
+      id: '/_authenticated/foreigners'
+      path: '/foreigners'
+      fullPath: '/foreigners'
+      preLoaderRoute: typeof AuthenticatedForeignersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/messages': {
       id: '/_authenticated/messages'
       path: '/messages'
@@ -266,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/wallet'
       fullPath: '/wallet'
       preLoaderRoute: typeof AuthenticatedWalletRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/foreigner/$id': {
+      id: '/_authenticated/foreigner/$id'
+      path: '/foreigner/$id'
+      fullPath: '/foreigner/$id'
+      preLoaderRoute: typeof AuthenticatedForeignerIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/people/$id': {
@@ -288,18 +327,22 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedBrowseRoute: typeof AuthenticatedBrowseRoute
+  AuthenticatedForeignersRoute: typeof AuthenticatedForeignersRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
+  AuthenticatedForeignerIdRoute: typeof AuthenticatedForeignerIdRoute
   AuthenticatedPeopleIdRoute: typeof AuthenticatedPeopleIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedBrowseRoute: AuthenticatedBrowseRoute,
+  AuthenticatedForeignersRoute: AuthenticatedForeignersRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedWalletRoute: AuthenticatedWalletRoute,
+  AuthenticatedForeignerIdRoute: AuthenticatedForeignerIdRoute,
   AuthenticatedPeopleIdRoute: AuthenticatedPeopleIdRoute,
 }
 

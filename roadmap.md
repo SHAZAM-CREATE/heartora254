@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Add five pages of disclosed fictional foreigners profiles and paid team-chat inboxes
+- [ ] Add editable team-chat fee and Foreigners inboxes beside Members in admin
+- [ ] Verify payment logic, profile pagination, access gates, and separate admin threads
+- [ ] Apply foreigners SQL on the external database and verify real M-Pesa: requires owner setup and payment
+
 - [x] Add eye toggles to all password fields
 - [x] Allow unpaid signed-in members to browse cards; show premium popup for profiles and other sections (external browse function still needs applying)
 - [x] Replace appended Load more profiles with next/previous pages
